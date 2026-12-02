@@ -1,0 +1,71 @@
+{% extends "layouts/app_shell.html" %}
+{% load static bedlu_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'accounts/css/forms.css' %}">
+  <link rel="stylesheet" href="{% static 'guests/css/guests.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="guests-header">
+    <div class="lead">
+      <h1>Guest Profiles</h1>
+      <p class="sub">Guest directory for {{ property_name }}</p>
+    </div>
+    <form class="toolbar guests-toolbar" method="get" action="{% url 'guests:list' %}" style="margin:0;">
+      <div class="tb-group">
+        <label class="visually-hidden" for="gQ">Search guests</label>
+        {% bedlu_icon "search" %}
+        <input
+          type="search"
+          class="inp sm"
+          name="q"
+          value="{{ query }}"
+          placeholder="Name, phone, email or ID number"
+          id="gQ"
+          autocomplete="off"
+        >
+      </div>
+    </form>
+  </div>
+
+  {% if guests %}
+    <table class="guests-table">
+      <thead>
+        <tr>
+          <th class="tl">Guest</th>
+          <th>Phone</th>
+          <th>Email</th>
+          <th>ID type</th>
+          <th>ID number</th>
+          <th>Nationality</th>
+          <th>Company</th>
+          <th class="num">Stays</th>
+          <th class="num">Last stay</th>
+          <th class="num"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in guests %}
+        <tr>
+          <td class="tl"><a href="{% url 'guests:detail' g.pk %}">{{ g.name }}</a></td>
+          <td>{{ g.phone|default:"—" }}</td>
+          <td>{{ g.email|default:"—" }}</td>
+          <td>{{ g.get_id_type_display }}</td>
+          <td>{{ g.id_number|default:"—" }}</td>
+          <td>{{ g.nationality|default:"—" }}</td>
+          <td>{{ g.company|default:"—" }}</td>
+          <td class="num">{{ g.stay_count }}</td>
+          <td class="num">{% if g.last_stay %}{{ g.last_stay|date:"M d, Y" }}{% else %}—{% endif %}</td>
+          <td class="num"><a href="{% url 'guests:detail' g.pk %}" class="btn sm ghost">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">
+      {% bedlu_icon "user" %}
+      <p>No guests found{% if query %} matching "{{ query }}"{% endif %}.</p>
+    </div>
+  {% endif %}
+{% endblock %}

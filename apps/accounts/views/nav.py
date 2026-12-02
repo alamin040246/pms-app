@@ -18,7 +18,7 @@ NAV_ENTRIES = [
         "icon": "bed",
         "url_name": "reservations:stay",
     },
-    {"id": "guests", "label": "Guest Profiles", "icon": "user"},
+    {"id": "guests", "label": "Guest Profiles", "icon": "user", "url_name": "guests:list"},
     {"id": "board", "label": "Room board", "icon": "board", "url_name": "board:index"},
     {"id": "rooms", "label": "Rooms", "icon": "door", "url_name": "inventory:rooms_list"},
     {"id": "maintenance", "label": "Maintenance", "icon": "wrench", "url_name": "maintenance:tickets_list"},

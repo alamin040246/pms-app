@@ -1,0 +1,137 @@
+{% extends "layouts/app_shell.html" %}
+{% load static bedlu_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'accounts/css/forms.css' %}">
+  <link rel="stylesheet" href="{% static 'guests/css/guests.css' %}">
+{% endblock %}
+
+{% block content %}
+  <a href="{% url 'guests:list' %}" class="btn sm ghost" style="margin-bottom:16px; display:inline-block;">← Back to guest list</a>
+
+  <div class="guest-hero">
+    <div class="avatar-lg">{{ guest.name|slice:":1"|upper }}{% if guest.name|slice:"1:" %}{{ guest.name|slice:"1:2"|upper }}{% endif %}</div>
+    <div class="info">
+      <div class="name-wrap">
+        <h1>{{ guest.name }}</h1>
+        {% if guest.phone %}<span class="badge">{{ guest.phone }}</span>{% endif %}
+      </div>
+      <div class="contact">
+        {% if guest.email %}
+        <div class="item">{% bedlu_icon "copy" %}<span>{{ guest.email }}</span></div>
+        {% endif %}
+        {% if guest.nationality %}
+        <div class="item">{% bedlu_icon "user" %}<span>{{ guest.nationality }}</span></div>
+        {% endif %}
+        {% if guest.address %}
+        <div class="item">{% bedlu_icon "door" %}<span>{{ guest.address|truncatechars:40 }}</span></div>
+        {% endif %}
+      </div>
+      <div class="badges">
+        <span class="badge id">{{ guest.get_id_type_display }}{% if guest.id_number %} · {{ guest.id_number }}{% endif %}</span>
+        {% if guest.company %}
+        <span class="badge">{{ guest.company }}{% if guest.get_company_pays_display and guest.get_company_pays_display != 'None' %} · {{ guest.get_company_pays_display }}{% endif %}</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="guest-actions">
+    {% if can_edit %}
+      <a href="{% url 'guests:edit' guest.pk %}" class="btn sm">{% bedlu_icon "pen" %}<span>Edit profile</span></a>
+    {% endif %}
+    <a href="{% url 'reservations:grid' %}?q={{ guest.name|urlencode }}" class="btn sm primary">{% bedlu_icon "bed" %}<span>New reservation</span></a>
+  </div>
+
+  <div class="guest-sections">
+    {% if active_stays or past_stays %}
+    <div class="guest-section">
+      <div class="section-head">
+        <h2 class="section-title">Stays</h2>
+      </div>
+      <div class="section-body">
+        {% if active_stays %}
+          <div class="kv"><span class="k">In house</span><span class="v">{{ active_stays.length }}</span></div>
+          {% for r in active_stays %}
+          <div class="stay-row">
+            <span class="room">{{ r.room.number }}</span>
+            <span class="dates">{{ r.check_in|date:"M d" }} → {{ r.check_out|date:"M d" }}</span>
+            <span class="tag checkin">{{ r.get_status_display }}</span>
+            <a href="{% url 'reservations:sheet' r.pk %}" class="btn sm ghost">Folio</a>
+          </div>
+          {% endfor %}
+        {% endif %}
+        {% if past_stays %}
+          <div class="kv" style="margin-top:8px;"><span class="k">Past stays</span><span class="v">{{ past_stays.length }}</span></div>
+          {% for r in past_stays %}
+          <div class="stay-row">
+            <span class="room">{{ r.room.number }}</span>
+            <span class="dates">{{ r.check_in|date:"M d, Y" }} → {{ r.check_out|date:"M d, Y" }}</span>
+            <span class="tag">{{ r.get_status_display }}</span>
+            <a href="{% url 'reservations:sheet' r.pk %}" class="btn sm ghost">Folio</a>
+          </div>
+          {% endfor %}
+        {% endif %}
+        {% if not active_stays and not past_stays %}
+          <p class="muted small">No stays on record.</p>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if preferences %}
+    <div class="guest-section">
+      <div class="section-head">
+        <h2 class="section-title">Preferences</h2>
+      </div>
+      <div class="section-body">
+        {% for p in preferences %}
+        <div class="pref-chip{% if p.pinned %} pinned{% endif %}">
+          {% if p.pinned %}<span class="pin">★</span>{% endif %}
+          <span><b>{{ p.category }}</b>: {{ p.value }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if notes %}
+    <div class="guest-section">
+      <div class="section-head">
+        <h2 class="section-title">Notes</h2>
+      </div>
+      <div class="section-body">
+        {% for n in notes %}
+        <div class="note-item">
+          <div class="body">{{ n.body }}</div>
+          <div class="meta"><span>{{ n.created_by|default:"—" }}</span> · {{ n.created_at|date:"M d, Y" }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if id_documents %}
+    <div class="guest-section">
+      <div class="section-head">
+        <h2 class="section-title">ID Documents</h2>
+      </div>
+      <div class="section-body">
+        {% for d in id_documents %}
+        <div class="id-doc-item">
+          <span><b>{{ d.get_id_type_display }}</b> ({{ d.get_side_display }})</span>
+          <span class="muted small">{{ d.uploaded_at|date:"M d, Y" }}</span>
+          {% if d.file %}<a href="{{ d.file.url }}" class="btn sm ghost">Open</a>{% else %}<span class="muted small">—</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if not active_stays and not past_stays and not preferences and not notes and not id_documents %}
+    <div class="empty-state" style="padding:24px 16px;">
+      <p class="muted small">No profile details yet.</p>
+    </div>
+    {% endif %}
+  </div>
+{% endblock %}

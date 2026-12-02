@@ -1,0 +1,149 @@
+{% extends "layouts/app_shell.html" %}
+{% load static bedlu_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'accounts/css/forms.css' %}">
+  <link rel="stylesheet" href="{% static 'guests/css/guests.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="guest-page">
+    <div class="guests-header">
+      <div class="lead">
+        <h1>{% if is_create %}New guest profile{% else %}Edit {{ guest.name }}{% endif %}</h1>
+        <p class="sub">{% if is_create %}Create a guest profile{% else %}Update {{ guest.name }}’s details{% endif %}</p>
+      </div>
+      <div class="tb-actions">
+        <a href="{% if is_create %}{% url 'guests:list' %}{% else %}{% url 'guests:detail' guest.pk %}{% endif %}" class="btn sm ghost">Cancel</a>
+      </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="form-stack" action="{% if is_create %}{% url 'guests:create' %}{% else %}{% url 'guests:edit' guest.pk %}{% endif %}">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+
+      <div class="profile-section">
+        <div class="section-head">
+          <h2 class="section-title">Guest identity</h2>
+          <span class="badge">Required</span>
+        </div>
+        <div class="section-body">
+          <div class="row2">
+            <div class="field">
+              <label for="{{ form.name.id_for_label }}">{{ form.name.label }} <span class="req" style="color:var(--destructive);">*</span></label>
+              {{ form.name }}
+              {% for error in form.name.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="field">
+              <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+              {{ form.phone }}
+              <p class="field-hint">Used for SMS and folio receipts.</p>
+              {% for error in form.phone.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+              {{ form.email }}
+              {% for error in form.email.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="field">
+              <label for="{{ form.nationality.id_for_label }}">{{ form.nationality.label }}</label>
+              {{ form.nationality }}
+              <p class="field-hint">Passport country or residency.</p>
+              {% for error in form.nationality.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <div class="section-head">
+          <h2 class="section-title">ID document</h2>
+        </div>
+        <div class="section-body">
+          <div class="row2">
+            <div class="field">
+              <label for="{{ form.id_type.id_for_label }}">{{ form.id_type.label }} <span class="req" style="color:var(--destructive);">*</span></label>
+              {{ form.id_type }}
+              {% for error in form.id_type.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="field">
+              <label for="{{ form.id_number.id_for_label }}">{{ form.id_number.label }} <span class="req" style="color:var(--destructive);">*</span></label>
+              {{ form.id_number }}
+              <p class="field-hint">Full number as shown on the document.</p>
+              {% for error in form.id_number.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+          </div>
+          <div class="field">
+            <label for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
+            {{ form.address }}
+            <p class="field-hint">Residential address from the ID document.</p>
+            {% for error in form.address.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <div class="section-head">
+          <h2 class="section-title">Company billing</h2>
+          <span class="badge muted" style="border-color:transparent; color:var(--muted-foreground);">Optional</span>
+        </div>
+        <div class="section-body">
+          <div class="row2">
+            <div class="field">
+              <label for="{{ form.company.id_for_label }}">{{ form.company.label }}</label>
+              {{ form.company }}
+              <p class="field-hint">Employer or corporate account.</p>
+              {% for error in form.company.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="field">
+              <label for="{{ form.company_pays.id_for_label }}">{{ form.company_pays.label }}</label>
+              {{ form.company_pays }}
+              {% for error in form.company_pays.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <div class="section-head">
+          <h2 class="section-title">ID document uploads</h2>
+          <span class="badge">Optional</span>
+        </div>
+        <div class="section-body">
+          <p class="field-hint">Upload front and back scans/photos of the ID document.</p>
+          <div class="row2 tight">
+            <div class="field">
+              <label for="id_doc_front">Front</label>
+              <input type="file" name="id_doc_front" id="id_doc_front" accept="image/*,application/pdf">
+              {% if existing_docs %}
+                {% for d in existing_docs %}
+                  {% if d.side == 'front' %}
+                    <p class="field-hint" style="margin-top:6px;">Existing: {% if d.file %}{{ d.file.name }}{% else %}no file{% endif %}</p>
+                  {% endif %}
+                {% endfor %}
+              {% endif %}
+            </div>
+            <div class="field">
+              <label for="id_doc_back">Back</label>
+              <input type="file" name="id_doc_back" id="id_doc_back" accept="image/*,application/pdf">
+              {% if existing_docs %}
+                {% for d in existing_docs %}
+                  {% if d.side == 'back' %}
+                    <p class="field-hint" style="margin-top:6px;">Existing: {% if d.file %}{{ d.file.name }}{% else %}no file{% endif %}</p>
+                  {% endif %}
+                {% endfor %}
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top:4px;">
+        <a href="{% if is_create %}{% url 'guests:list' %}{% else %}{% url 'guests:detail' guest.pk %}{% endif %}" class="btn sm ghost">Cancel</a>
+        <button type="submit" class="btn sm primary">{% if is_create %}Create profile{% else %}Save changes{% endif %}</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}
