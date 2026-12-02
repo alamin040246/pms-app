@@ -1,0 +1,5 @@
+<div class="tabs flat" role="tablist">
+  <a href="{% url 'inventory:rooms_list' %}" class="{% if rooms_tab == 'list' %}on{% endif %}" role="tab">Room list</a>
+  <a href="{% url 'inventory:room_types' %}" class="{% if rooms_tab == 'types' %}on{% endif %}" role="tab">Room types &amp; rates</a>
+  <a href="{% url 'inventory:room_charges' %}" class="{% if rooms_tab == 'charges' %}on{% endif %}" role="tab">Charges &amp; prices</a>
+</div>

@@ -1,0 +1,25 @@
+{% load bedlu_ui %}
+<nav class="nav" aria-label="Modules">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">B</span>
+    <div class="brand-text">
+      <b>{{ property_name }}</b>
+      <small>{{ property_tagline }}</small>
+    </div>
+  </div>
+
+  <div id="navlinks">
+    {% for item in nav_items %}
+      {% if item.section %}
+        <div class="sect">{{ item.section }}</div>
+      {% else %}
+        <a href="{% if item.url %}{{ item.url }}{% else %}#{% endif %}" class="{% if item.active %}on{% endif %}{% if not item.url %} nav-disabled{% endif %}"{% if not item.url %} tabindex="-1" aria-disabled="true"{% endif %}>
+          <span class="nav-ic">{% bedlu_icon item.icon %}</span>
+          <span class="nav-label">{{ item.label }}</span>
+        </a>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="nav-foot">{{ nav_foot }}</div>
+</nav>

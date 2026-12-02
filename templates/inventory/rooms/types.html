@@ -1,0 +1,199 @@
+{% extends "layouts/app_shell.html" %}
+{% load static inventory_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+  <script src="{% static 'inventory/js/sheets.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="types-page">
+    <div class="toolbar types-toolbar">
+      {% include "inventory/rooms/_tablinks.html" %}
+      {% if can_manage_rooms %}
+        <span class="sp"></span>
+        <button type="button" class="btn sm primary" data-open-type-sheet>+ Add room type</button>
+      {% endif %}
+    </div>
+
+    {% if types %}
+      <div class="type-cards">
+        {% for item in types %}
+          <article class="tcard static" id="type-{{ item.room_type.pk }}">
+            <header class="tcard-head">
+              <div class="tc-top">
+                <h3 class="tcard-name">{{ item.room_type.name }}</h3>
+                <div class="tcard-meta">
+                  {% if item.room_type.is_hall %}
+                    <span class="meta-chip">Hall / event</span>
+                    <span class="meta-chip">Up to {{ item.room_type.max_occupancy }} guests</span>
+                    <span class="meta-chip muted-chip">Not in occupancy</span>
+                  {% else %}
+                    <span class="meta-chip">{{ item.room_count }} room{{ item.room_count|pluralize }}</span>
+                    <span class="meta-chip">Sleeps {{ item.room_type.max_occupancy }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </header>
+
+            <div class="tcard-rate" aria-label="Base rate">
+              <span class="amount">{{ item.room_type.base_rate|money_bdt }}</span>
+              <span class="rate-unit small muted">/ {% if item.room_type.is_hall %}day{% else %}night{% endif %}</span>
+            </div>
+
+            <div class="tcard-body">
+              {% if item.room_type.description %}
+                <p class="tcard-desc">{{ item.room_type.description }}</p>
+              {% else %}
+                <p class="tcard-desc is-empty">No description yet</p>
+              {% endif %}
+            </div>
+
+            {% if can_manage_rooms %}
+              <details class="tcard-panel collapse-anim"{% if panel_edit_pk == item.room_type.pk %} open{% endif %}>
+                <summary>Edit details</summary>
+                <div class="panel-reveal">
+                <div class="panel-inner">
+                  <form method="post" class="form-stack">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="edit">
+                    <input type="hidden" name="room_type_id" value="{{ item.room_type.pk }}">
+                    <div class="field">
+                      <label for="edit_name_{{ item.room_type.pk }}">Name</label>
+                      <input type="text" name="name" id="edit_name_{{ item.room_type.pk }}" class="inp" value="{{ item.edit_form.name.value|default:item.room_type.name }}" required>
+                      {% for err in item.edit_form.name.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+                    </div>
+                    <div class="field">
+                      <label for="edit_max_{{ item.room_type.pk }}">{% if item.room_type.is_hall %}Up to (guests){% else %}Sleeps{% endif %}</label>
+                      <input type="number" name="max_occupancy" id="edit_max_{{ item.room_type.pk }}" class="inp num-inp" min="1" value="{{ item.edit_form.max_occupancy.value|default:item.room_type.max_occupancy }}" required>
+                      {% for err in item.edit_form.max_occupancy.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+                    </div>
+                    <div class="field">
+                      <label for="edit_desc_{{ item.room_type.pk }}">Description</label>
+                      <textarea name="description" id="edit_desc_{{ item.room_type.pk }}" class="inp" rows="2" placeholder="Optional short summary for staff">{{ item.edit_form.description.value|default:item.room_type.description }}</textarea>
+                      {% for err in item.edit_form.description.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+                    </div>
+                    <div class="btn-row">
+                      <button type="submit" class="btn sm primary">Save details</button>
+                    </div>
+                  </form>
+                </div>
+                </div>
+              </details>
+            {% endif %}
+
+            {% if can_rate_override %}
+              <details class="tcard-panel tcard-panel--rate collapse-anim"{% if panel_rate_pk == item.room_type.pk %} open{% endif %}>
+                <summary>Change base rate</summary>
+                <div class="panel-reveal">
+                <div class="panel-inner">
+                  <form method="post" class="form-stack">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="rate">
+                    <input type="hidden" name="room_type_id" value="{{ item.room_type.pk }}">
+                    <div class="row2">
+                      <div class="field">
+                        <label for="rate_base_{{ item.room_type.pk }}">New base rate</label>
+                        <input type="number" name="base_rate" id="rate_base_{{ item.room_type.pk }}" class="inp num-inp" min="1" step="100" value="{{ item.rate_form.base_rate.value|default:item.room_type.base_rate }}" required>
+                        {% for err in item.rate_form.base_rate.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+                      </div>
+                      <div class="field">
+                        <label for="rate_reason_{{ item.room_type.pk }}">Reason</label>
+                        <input type="text" name="reason" id="rate_reason_{{ item.room_type.pk }}" class="inp" value="{{ item.rate_form.reason.value|default:'' }}" placeholder="e.g. Winter rate card" required>
+                        {% for err in item.rate_form.reason.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+                      </div>
+                    </div>
+                    <p class="field-hint">Applies to new bookings only. Logged in the audit trail.</p>
+                    <div class="btn-row">
+                      <button type="submit" class="btn sm primary">Update rate</button>
+                    </div>
+                  </form>
+                </div>
+                </div>
+              </details>
+            {% elif not can_manage_rooms %}
+              <div class="tcard-foot">
+                <p class="small muted">Rate changes need a manager.</p>
+              </div>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <h2 class="visually-hidden">Types</h2>
+      <div class="empty-state">
+        <p class="empty-title">No room types yet</p>
+        <p class="small muted">Add a room type, then assign rooms from the Room list.</p>
+        {% if can_manage_rooms %}
+          <p><button type="button" class="btn primary" data-open-type-sheet>+ Add room type</button></p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block app_overlays %}
+    {% if can_manage_rooms %}
+      <button type="button" id="type-add-scrim" class="sheet-scrim" hidden data-close-type-sheet aria-label="Close add room type panel"></button>
+      <aside
+        id="type-add-sheet"
+        class="sheet"
+        role="dialog"
+        aria-labelledby="type-add-title"
+        aria-modal="true"
+        aria-hidden="true"
+        data-sheet
+        data-scrim="type-add-scrim"
+        data-open-selector="[data-open-type-sheet]"
+        data-close-selector="[data-close-type-sheet]"
+        data-open-on-load="{% if open_add_sheet %}true{% else %}false{% endif %}"
+      >
+        <header class="sheet-head">
+          <div class="sheet-top">
+            <h2 id="type-add-title" class="sheet-title">Add a room type</h2>
+            <span class="sp"></span>
+            <button type="button" class="btn icon ghost" data-close-type-sheet aria-label="Close">×</button>
+          </div>
+          <p class="sheet-lead">Set the name, capacity, and base rate. Then add physical rooms from the Room list.</p>
+        </header>
+        <form method="post" class="sheet-form">
+          <section class="sheet-body form-stack">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create">
+            <div class="field">
+              <label for="id_name">Name</label>
+              <input type="text" name="name" id="id_name" class="inp" value="{{ create_form.name.value|default:'' }}" required placeholder="e.g. Deluxe Twin" maxlength="120">
+              {% for err in create_form.name.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="id_max_occupancy">Sleeps</label>
+                <input type="number" name="max_occupancy" id="id_max_occupancy" class="inp num-inp" min="1" value="{{ create_form.max_occupancy.value|default:'2' }}" required>
+                {% for err in create_form.max_occupancy.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+              </div>
+              <div class="field">
+                <label for="id_base_rate">Base rate per night</label>
+                <input type="number" name="base_rate" id="id_base_rate" class="inp num-inp" min="1" step="100" value="{{ create_form.base_rate.value|default:'' }}" required placeholder="0">
+                {% for err in create_form.base_rate.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+              </div>
+            </div>
+            <div class="field">
+              <label for="id_description">Description</label>
+              <textarea name="description" id="id_description" class="inp" rows="2" placeholder="e.g. Two single beds, garden view, 24 m²">{{ create_form.description.value|default:'' }}</textarea>
+              {% for err in create_form.description.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+            </div>
+            <input type="hidden" name="code" value="">
+            {% if create_form.non_field_errors %}
+              {% for err in create_form.non_field_errors %}
+                <p class="field-error">{{ err }}</p>
+              {% endfor %}
+            {% endif %}
+          </section>
+          <footer class="sheet-foot">
+            <button type="button" class="btn" data-close-type-sheet>Cancel</button>
+            <button type="submit" class="btn primary">Add room type</button>
+          </footer>
+        </form>
+      </aside>
+    {% endif %}
+{% endblock %}

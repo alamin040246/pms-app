@@ -1,0 +1,304 @@
+{% extends "layouts/app_shell.html" %}
+{% load static inventory_ui bedlu_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+  <script src="{% static 'inventory/js/sheets.js' %}" defer></script>
+  <script src="{% static 'inventory/js/rooms.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="rooms-page rooms-page--compact">
+    <div class="toolbar rooms-list-toolbar">
+      {% include "inventory/rooms/_tablinks.html" with rooms_tab="list" %}
+      <div class="seg rooms-filter-seg" role="group" aria-label="Filter by status">
+        <a href="{% url 'inventory:rooms_list' %}" class="{% if not status_filter %}on{% endif %}">All <span class="cnt">{{ total_rooms }}</span></a>
+        <a href="{% url 'inventory:rooms_list' %}?status=available" class="{% if status_filter == 'available' %}on{% endif %}">Free <span class="cnt">{{ status_counts.available }}</span></a>
+        <a href="{% url 'inventory:rooms_list' %}?status=occupied" class="{% if status_filter == 'occupied' %}on{% endif %}">Occupied <span class="cnt">{{ status_counts.occupied }}</span></a>
+        <a href="{% url 'inventory:rooms_list' %}?status=out_of_order" class="{% if status_filter == 'out_of_order' %}on{% endif %}">OOO <span class="cnt">{{ status_counts.out_of_order }}</span></a>
+      </div>
+      <span class="sp"></span>
+      <label class="rooms-search-wrap">
+        <span class="visually-hidden">Search rooms</span>
+        <input
+          type="search"
+          id="rooms-search"
+          class="inp rooms-search"
+          placeholder="Search…"
+          autocomplete="off"
+          {% if not has_rows %}disabled{% endif %}
+        >
+      </label>
+      {% if can_manage_rooms %}
+        <button type="button" class="btn sm primary" data-open-room-sheet>+ Add room</button>
+      {% endif %}
+    </div>
+
+    <div class="tbl-wrap rooms-tbl-wrap">
+        {% if has_rows %}
+          <table class="tbl rooms-tbl" id="rooms-table">
+            <colgroup>
+              <col style="width:96px">
+              <col style="width:148px">
+              <col style="width:140px">
+              <col>
+              <col style="width:88px">
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">Room</th>
+                <th scope="col">Status</th>
+                <th scope="col">Cleaning</th>
+                <th scope="col">Guest &amp; notes</th>
+                <th scope="col" class="th-actions">{% if can_manage_rooms %}Manage{% endif %}</th>
+              </tr>
+            </thead>
+            {% for group in groups %}
+              {% if group.rows %}
+                <tbody class="room-group" data-group="{{ group.room_type.name|slugify }}">
+                  <tr class="grp">
+                    <th colspan="5" scope="rowgroup">
+                      <span class="grp-name">{{ group.room_type.name }}</span>
+                      <span class="grp-meta">
+                        {% if group.room_type.is_hall %}
+                          {% if group.free_count %}Free today{% else %}Booked today{% endif %}
+                        {% else %}
+                          {{ group.total_count }} room{{ group.total_count|pluralize }} · {{ group.free_count }} free
+                        {% endif %}
+                      </span>
+                    </th>
+                  </tr>
+                  {% for row in group.rows %}
+                    <tr class="room-row" data-room="{{ row.room.number|lower }}">
+                      <td class="rnum">
+                        <span class="room-num-badge">
+                          {% if row.room.number == 'HALL' %}Hall{% else %}{{ row.room.number }}{% endif %}
+                        </span>
+                      </td>
+                      <td>
+                        {% if row.status == 'out_of_order' %}
+                          <span class="rstat pill is-ooo"><i aria-hidden="true"></i>Out of order</span>
+                        {% elif row.status == 'occupied' %}
+                          <span class="rstat pill is-occ"><i aria-hidden="true"></i>Occupied</span>
+                        {% elif row.arrival_today %}
+                          <span class="rstat pill is-arr"><i aria-hidden="true"></i>Arriving today</span>
+                        {% else %}
+                          <span class="rstat pill is-free"><i aria-hidden="true"></i>Available</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        {% if row.room.room_type.is_hall %}
+                          <span class="hk-na muted">—</span>
+                        {% elif row.hk %}
+                          <span class="chip hk-{{ row.hk.status }}">{{ row.hk.status|hk_label }}</span>
+                        {% else %}
+                          <span class="muted">—</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        <div class="rdet rdet-compact">
+                          {% if row.ooo %}
+                            <p class="rdet-line rdet-ooo">{{ row.ooo.reason }}<span class="muted">{% if row.ooo.end_date %} · back {{ row.ooo.end_date|date:"j M" }}{% else %} · until further notice{% endif %}</span></p>
+                          {% elif row.current %}
+                            <p class="rdet-line"><span class="guest-name">{{ row.current.guest }}</span><span class="muted"> · until {{ row.current.check_out|date:"j M" }}</span></p>
+                          {% elif row.arrival_today %}
+                            <p class="rdet-line"><span class="guest-name">{{ row.arrival_today.guest }}</span><span class="muted"> · arriving today</span></p>
+                          {% elif row.next %}
+                            <p class="rdet-line"><span class="muted">Next: </span><span class="guest-name">{{ row.next.guest }}</span><span class="muted"> · {{ row.next.check_in|date:"j M" }}</span></p>
+                          {% else %}
+                            <p class="rdet-line muted">No upcoming booking</p>
+                          {% endif %}
+                        </div>
+                      </td>
+                      <td class="td-actions">
+                        {% if can_manage_rooms %}
+                          <div class="row-actions">
+                            <button
+                              type="button"
+                              class="btn sm icon ghost"
+                              data-open-room-edit
+                              data-room-id="{{ row.room.pk }}"
+                              data-room-number="{% if row.room.number == 'HALL' %}Hall{% else %}{{ row.room.number }}{% endif %}"
+                              data-room-type="{{ row.room.room_type_id }}"
+                              data-floor="{{ row.room.floor_id }}"
+                              data-type-locked="{% if row.type_locked %}1{% else %}0{% endif %}"
+                              data-is-hall="{% if row.room.room_type.is_hall %}1{% else %}0{% endif %}"
+                              aria-label="Edit room {% if row.room.number == 'HALL' %}Hall{% else %}{{ row.room.number }}{% endif %}"
+                            >{% bedlu_icon "pen" %}</button>
+                            <button
+                              type="button"
+                              class="btn sm icon ghost danger-icon"
+                              data-room-delete
+                              data-room-id="{{ row.room.pk }}"
+                              data-room-number="{% if row.room.number == 'HALL' %}Hall{% else %}{{ row.room.number }}{% endif %}"
+                              aria-label="Delete room {% if row.room.number == 'HALL' %}Hall{% else %}{{ row.room.number }}{% endif %}"
+                              {% if not row.can_delete %}disabled title="Can't remove while this room appears on a booking"{% endif %}
+                            >{% bedlu_icon "trash" %}</button>
+                          </div>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              {% endif %}
+            {% endfor %}
+          </table>
+          <p id="rooms-search-empty" class="rooms-search-empty" hidden>No rooms match your search.</p>
+        {% else %}
+          <div class="empty-state">
+            <p class="empty-title">No rooms match this filter</p>
+            <p class="small muted">Try another status or clear the filter.</p>
+            <p><a href="{% url 'inventory:rooms_list' %}" class="btn">View all rooms</a></p>
+          </div>
+        {% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block app_overlays %}
+    {% if can_manage_rooms %}
+      <button type="button" id="room-edit-scrim" class="sheet-scrim" hidden data-close-room-edit aria-label="Close edit room panel"></button>
+      <aside
+        id="room-edit-sheet"
+        class="sheet"
+        role="dialog"
+        aria-labelledby="room-edit-title"
+        aria-modal="true"
+        aria-hidden="true"
+        data-sheet
+        data-scrim="room-edit-scrim"
+        data-open-selector="[data-open-room-edit]"
+        data-close-selector="[data-close-room-edit]"
+        data-open-edit-on-load="{{ open_edit_room_id|default:'' }}"
+      >
+        <header class="sheet-head">
+          <div class="sheet-top">
+            <h2 id="room-edit-title" class="sheet-title">Edit room</h2>
+            <span class="sp"></span>
+            <button type="button" class="btn icon ghost" data-close-room-edit aria-label="Close">×</button>
+          </div>
+          <p class="sheet-lead" id="room-edit-lead">Change type or floor. Booked rooms keep their type until departures clear.</p>
+        </header>
+        <form method="post" action="{% url 'inventory:rooms_list' %}" class="sheet-form" id="room-edit-form">
+          <section class="sheet-body form-stack">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" name="room_id" id="room-edit-id" value="">
+            {% if status_filter %}
+              <input type="hidden" name="status_filter" value="{{ status_filter }}">
+            {% endif %}
+            <label for="room-edit-type" class="field">
+              <span class="flabel">Room type</span>
+              <select name="room_type" id="room-edit-type" class="inp" required>
+                {% for t in property_room_types %}
+                  <option value="{{ t.pk }}" data-is-hall="{% if t.is_hall %}1{% else %}0{% endif %}">{{ t.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label for="room-edit-floor" class="field">
+              <span class="flabel">Floor</span>
+              <select name="floor" id="room-edit-floor" class="inp" required>
+                {% for f in property_floors %}
+                  <option value="{{ f.pk }}">{{ f.code }}{% if f.name %} · {{ f.name }}{% endif %}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <p id="room-edit-type-note" class="field-hint small muted" hidden>This room has a current or future booking, so its type can't change.</p>
+          </section>
+          <footer class="sheet-foot">
+            <button type="button" class="btn" data-close-room-edit>Cancel</button>
+            <button type="submit" class="btn primary">Save changes</button>
+          </footer>
+        </form>
+        <form method="post" action="{% url 'inventory:rooms_list' %}" id="room-delete-form" class="visually-hidden" aria-hidden="true">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="room_id" id="room-delete-id" value="">
+          {% if status_filter %}
+            <input type="hidden" name="status_filter" value="{{ status_filter }}">
+          {% endif %}
+        </form>
+      </aside>
+
+      <div id="room-delete-confirm" class="alert-layer" hidden>
+        <button type="button" class="alert-scrim" data-close-room-delete-confirm aria-label="Close"></button>
+        <div
+          class="alert-dialog"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="room-delete-confirm-title"
+          aria-describedby="room-delete-confirm-body"
+        >
+          <h2 id="room-delete-confirm-title" class="alert-title">Remove room?</h2>
+          <p id="room-delete-confirm-body" class="alert-body">This can't be undone.</p>
+          <footer class="alert-foot">
+            <button type="button" class="btn" data-close-room-delete-confirm>Cancel</button>
+            <button type="button" class="btn danger-fill" id="room-delete-confirm-btn">Remove room</button>
+          </footer>
+        </div>
+      </div>
+
+      <button type="button" id="room-add-scrim" class="sheet-scrim" hidden data-close-room-sheet aria-label="Close add room panel"></button>
+      <aside
+        id="room-add-sheet"
+        class="sheet"
+        role="dialog"
+        aria-labelledby="room-add-title"
+        aria-modal="true"
+        aria-hidden="true"
+        data-sheet
+        data-scrim="room-add-scrim"
+        data-open-selector="[data-open-room-sheet]"
+        data-close-selector="[data-close-room-sheet]"
+        data-open-on-load="{% if open_add_sheet %}true{% else %}false{% endif %}"
+      >
+        <header class="sheet-head">
+          <div class="sheet-top">
+            <h2 id="room-add-title" class="sheet-title">Add a room</h2>
+            <span class="sp"></span>
+            <button type="button" class="btn icon ghost" data-close-room-sheet aria-label="Close">×</button>
+          </div>
+          <p class="sheet-lead">The room is on sale from tonight, on the room grid and the dashboard board.</p>
+        </header>
+        <form method="post" action="{% url 'inventory:room_create' %}" class="sheet-form">
+          <section class="sheet-body form-stack">
+            {% csrf_token %}
+            <div class="row2">
+              <div class="field">
+                <label for="id_number">Room number</label>
+                <input type="text" name="number" id="id_number" class="inp" value="{{ create_form.number.value|default:'' }}" maxlength="20" required autocomplete="off" placeholder="e.g. 601">
+                {% for err in create_form.number.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+              </div>
+              <div class="field">
+                <label for="id_floor">Floor</label>
+                <select name="floor" id="id_floor" class="inp" required>
+                  {% for f in create_form.fields.floor.queryset %}
+                    <option value="{{ f.pk }}" {% if create_form.floor.value|stringformat:"s" == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.code }}{% if f.name %} · {{ f.name }}{% endif %}</option>
+                  {% endfor %}
+                </select>
+                {% for err in create_form.floor.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+              </div>
+            </div>
+            <div class="field">
+              <label for="id_room_type">Room type</label>
+              <select name="room_type" id="id_room_type" class="inp" required>
+                {% for t in create_form.fields.room_type.queryset %}
+                  <option value="{{ t.pk }}" {% if create_form.room_type.value|stringformat:"s" == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }} · {{ t.base_rate|money_bdt }}</option>
+                {% endfor %}
+              </select>
+              {% for err in create_form.room_type.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+            </div>
+            {% if create_form.non_field_errors %}
+              {% for err in create_form.non_field_errors %}
+                <p class="field-error">{{ err }}</p>
+              {% endfor %}
+            {% endif %}
+          </section>
+          <footer class="sheet-foot">
+            <button type="button" class="btn" data-close-room-sheet>Cancel</button>
+            <button type="submit" class="btn primary">Add room</button>
+          </footer>
+        </form>
+      </aside>
+    {% endif %}
+{% endblock %}

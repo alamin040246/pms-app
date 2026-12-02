@@ -1,0 +1,49 @@
+{% extends "layouts/app_shell.html" %}
+{% load static bedlu_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/board.css' %}">
+  <script src="{% static 'reservations/js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'inventory/js/board.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="board-page">
+    <div id="board-panel" data-board-panel-url="{{ board_panel_url }}">
+      {% include "inventory/board/_board_content.html" %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block app_overlays %}
+  <button
+    type="button"
+    id="hk-scrim"
+    class="sheet-scrim"
+    hidden
+    data-close-hk-sheet
+    aria-label="Close room details"
+  ></button>
+  <aside
+    id="hk-sheet"
+    class="sheet hk-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Room details"
+    aria-hidden="true"
+  >
+    <div id="hk-sheet-host" class="sheet-form">
+      <header class="sheet-head">
+        <div class="hk-sheet-top">
+          <span class="hk-sheet-eyebrow">Room board</span>
+          <span class="sp"></span>
+          <button type="button" class="btn sm icon ghost" data-close-hk-sheet aria-label="Close">×</button>
+        </div>
+        <div class="hk-sheet-name">Room</div>
+      </header>
+      <section class="sheet-body">
+        <p class="muted small">Select a room tile to view details and update cleaning or service status.</p>
+      </section>
+    </div>
+  </aside>
+{% endblock %}

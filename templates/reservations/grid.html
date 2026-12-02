@@ -1,0 +1,191 @@
+{% extends "layouts/app_shell.html" %}
+{% load static reservation_ui bedlu_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+  <link rel="stylesheet" href="{% static 'reservations/css/grid.css' %}?v=20261202a">
+  <link rel="stylesheet" href="{% static 'reservations/css/booking.css' %}?v=20260328p">
+  <script src="{% static 'reservations/js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'inventory/js/sheets.js' %}" defer></script>
+  <script src="{% static 'reservations/js/grid.js' %}?v=20260328x" defer></script>
+  <script src="{% static 'reservations/js/booking.js' %}?v=20260328h" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="res-grid-page">
+    <form
+      class="toolbar res-grid-toolbar"
+      method="get"
+      id="grid-form"
+      action="{% url 'reservations:grid' %}"
+      data-grid-timeline-url="{% url 'reservations:grid_timeline' %}"
+    >
+      <div class="tb-group g-dates">
+        <a class="btn sm" href="?{{ query_today }}">Today</a>
+        <div class="btn-pair">
+          <a class="btn sm icon" href="?{{ query_shift_prev }}" aria-label="Previous 7 days">‹</a>
+          <a class="btn sm icon" href="?{{ query_shift_next }}" aria-label="Next 7 days">›</a>
+        </div>
+        <label class="visually-hidden" for="gJump">Go to date</label>
+        <input
+          id="gJump"
+          class="inp sm"
+          type="date"
+          name="start"
+          value="{{ grid_start|date:'Y-m-d' }}"
+        >
+        <label class="visually-hidden" for="gSpan">Date range</label>
+        <select id="gSpan" class="inp sm" name="span">
+          {% for n in span_choices %}
+            <option value="{{ n }}" {% if n == span %}selected{% endif %}>{{ n }} days</option>
+          {% endfor %}
+        </select>
+        <details class="pop-filter">
+          <summary class="btn sm">{% bedlu_icon "search" %}<span>Filter</span></summary>
+          <div class="pop-filter-body form-stack">
+            <div class="field">
+              <label for="fType">Room type</label>
+              <select id="fType" class="inp sm" name="type">
+                <option value="">All room types</option>
+                {% for rt in room_types %}
+                  <option value="{{ rt.pk }}" {% if type_filter == rt.pk|stringformat:"s" %}selected{% endif %}>{{ rt.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="fSource">Booking source</label>
+              <select id="fSource" class="inp sm" name="source">
+                <option value="">All sources</option>
+                {% for value, label in booking_sources %}
+                  <option value="{{ value }}" {% if source_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="fStatus">Status</label>
+              <select id="fStatus" class="inp sm" name="status">
+                <option value="">All statuses</option>
+                {% for value, label in status_choices %}
+                  <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <button type="submit" class="btn sm primary">Apply filters</button>
+          </div>
+        </details>
+      </div>
+      <span class="sp"></span>
+      <label class="res-grid-search">
+        <span class="visually-hidden">Search bookings</span>
+        {% bedlu_icon "search" %}
+        <input
+          type="search"
+          class="inp sm"
+          name="q"
+          value="{{ search_query }}"
+          placeholder="Guest, phone or code"
+          autocomplete="off"
+          id="gQ"
+        >
+      </label>
+      {% if can_book %}
+        <button type="button" class="btn sm primary" data-open-booking>+ New booking</button>
+      {% endif %}
+    </form>
+
+    <div class="legend res-grid-legend" aria-label="Legend">
+      <span class="leg-item"><i class="sw confirmed" aria-hidden="true"></i>Confirmed</span>
+      <span class="leg-item"><i class="sw checked_in" aria-hidden="true"></i>Checked in</span>
+      <span class="leg-item"><i class="sw checked_out" aria-hidden="true"></i>Checked out</span>
+      <span class="leg-item"><i class="sw ooo-sw" aria-hidden="true"></i>Out of order</span>
+      <span class="leg-item"><i class="sw oos-sw" aria-hidden="true"></i>Out of service</span>
+      <span class="sp"></span>
+      <span class="muted" id="gHint">
+        {% if search_query %}
+          {% if search_hits %}{{ search_hits }} match{{ search_hits|pluralize }} in this window{% else %}No matches in this window{% endif %}
+        {% elif can_book %}
+          Click a booking to view details · drag-to-move coming next
+        {% else %}
+          Read-only view
+        {% endif %}
+      </span>
+    </div>
+
+    <div class="grid-wrap" id="gridWrap">
+      {% include "reservations/partials/grid_timeline.html" %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block app_overlays %}
+  <div id="res-pay-modal-host" class="res-pay-modal-host" hidden></div>
+  <div class="sheet-scrim" id="res-scrim" hidden data-sheet-scrim></div>
+  <aside
+    class="sheet res-detail-sheet"
+    id="res-sheet"
+    aria-labelledby="res-sheet-code"
+    aria-hidden="true"
+    data-sheet
+    data-scrim="res-scrim"
+    data-res-loaded="0"
+  >
+    <div class="sheet-head res-panel-head" id="res-sheet-head">
+      <div class="sheet-top p-top">
+        <span class="lbl" id="res-sheet-code">Reservation</span>
+        <span class="sp"></span>
+        <button type="button" class="btn sm icon ghost" data-close-res aria-label="Close">×</button>
+      </div>
+      <div id="res-sheet-hero" class="res-sheet-hero res-sheet-hero--empty">
+        <p class="muted small">Select a booking on the grid to see guest and folio details.</p>
+      </div>
+    </div>
+
+    <div class="tabs res-tabs res-panel-tabs" role="tablist" id="res-sheet-tabs">
+      <button type="button" role="tab" class="on" data-res-tab="folio" aria-selected="true">Folio</button>
+      <button type="button" role="tab" data-res-tab="guest" aria-selected="false">Guest</button>
+      <button type="button" role="tab" data-res-tab="activity" aria-selected="false">Activity</button>
+    </div>
+
+    <div class="sheet-body res-panel-body" id="res-sheet-body">
+      <div class="res-tab-panels" id="res-sheet-panels">
+        <p class="muted small res-panels-empty">Select a booking on the grid.</p>
+      </div>
+    </div>
+
+    <div class="sheet-foot res-foot res-panel-foot" id="res-sheet-foot">
+      <div id="res-sheet-foot-loaded" class="res-sheet-foot-loaded" hidden>
+        <div class="nb-sum" id="res-sheet-sum"></div>
+        <div class="foot-act res-foot-act-simple" id="res-sheet-actions"></div>
+      </div>
+      <div id="res-sheet-foot-empty" class="res-sheet-foot-empty">
+        <button type="button" class="btn" data-close-res>Close</button>
+      </div>
+    </div>
+  </aside>
+
+  {% if can_book %}
+    {{ booking_sources_json|json_script:"nb-booking-sources" }}
+    <div class="sheet-scrim" id="nb-scrim" hidden></div>
+    <aside
+      class="sheet booking-sheet"
+      id="nb-booking-sheet"
+      aria-labelledby="nb-booking-title"
+      aria-hidden="true"
+      data-today="{{ today|date:'Y-m-d' }}"
+      data-availability-url="{{ booking_availability_url }}"
+      data-guests-url="{{ booking_guests_url }}"
+      data-create-url="{{ booking_create_url }}"
+      data-can-rate="{% if can_rate_override %}1{% else %}0{% endif %}"
+    >
+      <div class="sheet-head">
+        <div class="sheet-top">
+          <h2 class="sheet-title" id="nb-booking-title">New booking</h2>
+          <button type="button" class="btn sm icon ghost" data-close-booking aria-label="Close">×</button>
+        </div>
+        <p class="sheet-lead muted">Book a room — availability first, then the guest.</p>
+      </div>
+      <div class="sheet-body nb" id="nb-steps"></div>
+      <div class="sheet-foot res-foot" id="nb-foot"></div>
+    </aside>
+  {% endif %}
+{% endblock %}

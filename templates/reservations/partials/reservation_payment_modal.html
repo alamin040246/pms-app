@@ -1,0 +1,68 @@
+{% load inventory_ui %}
+
+<div class="modal-wrap res-pay-modal-wrap">
+  <button type="button" class="modal-wrap-scrim" data-res-pay-close aria-label="Close"></button>
+  <div class="modal res-pay-modal" id="res-pay-modal" role="dialog" aria-modal="true" aria-labelledby="res-pay-title">
+    <div class="modal-top">
+      <h2 id="res-pay-title">Record payment</h2>
+      <button type="button" class="btn sm icon ghost" data-res-pay-close aria-label="Close">×</button>
+    </div>
+    <p class="muted small">Reservation · {{ reservation.code }} · {{ reservation.guest.name }}</p>
+    <p class="small">Balance due <b>{{ balance_due|money_bdt }}</b></p>
+    {% if payment_error %}
+      <p class="err">{{ payment_error }}</p>
+    {% endif %}
+    <form
+      method="post"
+      action="{{ payment_post_url }}"
+      hx-post="{{ payment_post_url }}"
+      hx-target="#res-sheet-panels"
+      hx-swap="innerHTML"
+      id="res-pay-form"
+    >
+      {% csrf_token %}
+      <div class="row2">
+        <div class="field">
+          <label for="resPayAmt">Amount</label>
+          <input
+            id="resPayAmt"
+            class="inp num-inp"
+            type="number"
+            name="amount"
+            min="1"
+            step="1"
+            inputmode="numeric"
+            value="{{ default_pay_amount|floatformat:0 }}"
+            required
+          >
+        </div>
+        <div class="field">
+          <span class="flabel">Method</span>
+          <div class="nb-pay-seg res-pay-seg" role="radiogroup">
+            <button type="button" class="on" data-res-pay-method="Cash">Cash</button>
+            <button type="button" data-res-pay-method="bKash">bKash</button>
+          </div>
+          <input type="hidden" name="pay_method" id="resPayMethod" value="Cash">
+        </div>
+      </div>
+      <div class="field res-pay-txn" id="resPayTxnWrap" hidden>
+        <label for="resPayTxn">bKash TrxID (last 4 digits)</label>
+        <input
+          id="resPayTxn"
+          class="inp"
+          type="text"
+          name="pay_txn"
+          inputmode="numeric"
+          maxlength="4"
+          placeholder="e.g. 3870"
+          autocomplete="off"
+          disabled
+        >
+      </div>
+      <footer class="modal-foot res-pay-foot">
+        <button type="button" class="btn" data-res-pay-close>Cancel</button>
+        <button type="submit" class="btn primary">Record payment</button>
+      </footer>
+    </form>
+  </div>
+</div>

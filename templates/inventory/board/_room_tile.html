@@ -1,0 +1,69 @@
+{% load bedlu_ui %}
+<div class="hk-tile{% if tile.is_ooo %} hk-ooo{% endif %}{% if tile.is_oos %} hk-oos{% endif %}{% if tile.needs_clean %} hk-need{% endif %}{% if tile.urgent %} hk-urgent{% endif %}">
+  <button
+    type="button"
+    class="hk-main"
+    data-hk-sheet-url="{% url 'board:room_sheet' tile.room.pk %}?filter={{ filter_mode }}"
+    aria-label="Room {{ tile.room.number }}{% if not tile.is_ooo %} · {{ tile.occ_label }}{% endif %}{% if tile.who %} · {{ tile.who }}{% endif %}{% if tile.is_ooo %} · out of order{% elif tile.is_oos %} · out of service{% else %} · {{ tile.hk_label|lower }}{% endif %}{% if tile.sub %} · {{ tile.sub }}{% endif %}{% if tile.is_first %} · first in line, guest waiting{% endif %}{% if tile.dnd %} · do not disturb{% endif %}"
+  >
+    <span class="hk-top">
+      <b>{{ tile.room.number }}</b>
+      {% if tile.is_ooo %}
+        <span class="hk-chip is-block">Out of order</span>
+      {% elif tile.is_oos %}
+        <span class="hk-chip is-block">Out of service</span>
+      {% elif tile.hk_status == "to_clean" %}
+        <span class="hk-chip is-attn">To clean</span>
+      {% elif tile.hk_status == "cleaned" %}
+        <span class="hk-chip is-out">Cleaned</span>
+      {% else %}
+        <span class="hk-ready">{% bedlu_icon "check" %}Ready</span>
+      {% endif %}
+    </span>
+
+    {% if not tile.is_ooo %}
+      <span class="rstat {{ tile.occ_dot_class }}"><i aria-hidden="true"></i>{{ tile.occ_label }}</span>
+    {% endif %}
+
+    {% if tile.who %}
+      <span class="hk-who">{{ tile.who }}</span>
+    {% endif %}
+
+    {% if tile.sub %}
+      <span class="hk-sub" title="{{ tile.sub }}">{{ tile.sub }}</span>
+    {% endif %}
+
+    {% if tile.is_first or tile.dnd %}
+      <span class="hk-flags">
+        {% if tile.is_first %}
+          <span class="hk-flag">{% bedlu_icon "priority" %}Guest waiting</span>
+        {% endif %}
+        {% if tile.dnd %}
+          <span class="hk-flag dnd" title="Do not disturb today">DND</span>
+        {% endif %}
+      </span>
+    {% endif %}
+  </button>
+
+  {% if tile.next_action %}
+    <div class="hk-st">
+      <form
+        method="post"
+        action="{% url 'board:room_action' tile.room.pk %}"
+        hx-post="{% url 'board:room_action' tile.room.pk %}"
+        hx-target="#board-panel"
+        hx-swap="innerHTML"
+      >
+        {% csrf_token %}
+        <input type="hidden" name="action" value="next">
+        <input type="hidden" name="source" value="tile">
+        <input type="hidden" name="filter" value="{{ filter_mode }}">
+        <button
+          type="submit"
+          class="btn sm hk-quick"
+          aria-label="Mark Room {{ tile.room.number }} {{ tile.next_action.1|lower }}"
+        >{% bedlu_icon "check" %}{{ tile.next_label }}</button>
+      </form>
+    </div>
+  {% endif %}
+</div>

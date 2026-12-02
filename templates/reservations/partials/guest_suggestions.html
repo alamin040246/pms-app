@@ -1,0 +1,52 @@
+{% if q_err %}
+  <p class="small attn nb-q-err">{{ q_err }}</p>
+{% endif %}
+{% if query_ready %}
+  <div class="sug-list" role="listbox">
+    {% if not guests and not q_err %}
+      <div class="sug-more small muted">
+        {% if not is_phone_query %}
+          No guest with this name.
+        {% elif phone_ok %}
+          No guest with this number. Press Enter to add a new guest.
+        {% else %}
+          No guest with this number. Finish typing it and press Enter to add a new guest.
+        {% endif %}
+      </div>
+    {% endif %}
+    {% for g in guests %}
+      <button
+        type="button"
+        role="option"
+        data-nb-pick="{{ g.id }}"
+        data-guest-name="{{ g.name }}"
+        data-guest-phone="{{ g.phone }}"
+        data-guest-email="{{ g.email|default:'' }}"
+        data-guest-company="{{ g.company|default:'' }}"
+        data-guest-company-pays="{{ g.company_pays|default:'none' }}"
+        data-guest-stays="{{ g.stay_count|default:0 }}"
+        data-guest-last="{% if g.last_stay %}{{ g.last_stay|date:'Y-m-d' }}{% endif %}"
+      >
+        <b class="gname">{{ g.name }}</b> · {{ g.phone }}
+        {% with n=g.stay_count|default:0 %}
+          {% if n > 1 %}
+            · <span class="ret-t">↩{{ n }} stays</span>
+          {% elif n == 1 %}
+            · 1 stay
+          {% endif %}
+        {% endwith %}
+        {% if g.last_stay %}
+          · last: {{ g.last_stay|date:"M Y" }}
+        {% endif %}
+      </button>
+    {% endfor %}
+    {% if more > 0 %}
+      <div class="sug-more small muted" data-guest-more="{{ more }}">
+        {{ more }} more guest{{ more|pluralize }} match. Type more of the name, or the phone number.
+      </div>
+    {% endif %}
+    <button type="button" class="sug-new" data-nb-new-guest>
+      + Create new guest{% if query and not is_phone_query %} &quot;{{ query }}&quot;{% endif %}
+    </button>
+  </div>
+{% endif %}

@@ -1,0 +1,210 @@
+{% load bedlu_ui inventory_ui reservation_ui %}
+
+<span class="lbl" id="res-sheet-code" hx-swap-oob="outerHTML">Reservation · {{ reservation.code }}</span>
+
+<div id="res-sheet-hero" class="res-sheet-hero" hx-swap-oob="outerHTML">
+  <div class="p-name">
+    <span class="gname">{{ reservation.guest.name }}</span>
+    <span class="sp"></span>
+    {% with chip=reservation.status|res_status_chip %}
+      <span class="chip res-st {{ chip }}">
+        {% if reservation.status == "checked_in" %}{% bedlu_icon "check" %}{% endif %}
+        {{ reservation.get_status_display }}
+      </span>
+    {% endwith %}
+  </div>
+  {% if reservation.guest.phone %}
+    <div class="p-phone">
+      <a class="phone" href="tel:{{ reservation.guest.phone }}">
+        {% bedlu_icon "phone" %}<span>{{ reservation.guest.phone }}</span>
+      </a>
+      <button
+        type="button"
+        class="btn sm ghost"
+        data-copy="{{ reservation.guest.phone }}"
+        data-copy-label="Phone number"
+      >{% bedlu_icon "copy" %}Copy</button>
+    </div>
+  {% endif %}
+  <p class="p-meta">
+    {{ reservation.check_in|date:"j M" }} → {{ reservation.check_out|date:"j M" }}
+    · {{ nights }} night{{ nights|pluralize }}
+    · {{ reservation.adults }} adult{{ reservation.adults|pluralize }}{% if reservation.children %}, {{ reservation.children }} child{{ reservation.children|pluralize:"ren" }}{% endif %}
+    · Room {{ reservation.room.number }} · {{ reservation.room_type.name }}
+  </p>
+</div>
+
+<div id="res-sheet-foot-empty" class="res-sheet-foot-empty" hx-swap-oob="outerHTML" hidden></div>
+
+<div id="res-sheet-foot-loaded" class="res-sheet-foot-loaded" hx-swap-oob="outerHTML">
+  <div id="res-sheet-sum" class="nb-sum">
+    <div class="nb-sum-l">
+      {% if projected_room_total %}
+        <div class="nb-sum-d">Charges {{ charges|add:projected_room_total|money_bdt }}</div>
+      {% else %}
+        <div class="nb-sum-d">Charges {{ charges|money_bdt }}</div>
+      {% endif %}
+      <div class="nb-sum-d">Paid {{ paid|money_bdt }}</div>
+    </div>
+    <div class="nb-sum-r">
+      <div class="nb-sum-pl">Balance due</div>
+      <b class="nb-sum-t{% if balance_due <= 0 %} is-zero{% endif %}">{{ balance_due|money_bdt }}</b>
+    </div>
+  </div>
+  <div id="res-sheet-actions" class="foot-act res-foot-act-simple">
+    {% if can_check_in %}
+      <button
+        type="button"
+        class="btn big primary"
+        hx-post="{{ check_in_url }}"
+        hx-target="#res-sheet-panels"
+        hx-swap="innerHTML"
+      >Check in</button>
+    {% elif can_check_out and leaving_today %}
+      <button
+        type="button"
+        class="btn big primary"
+        hx-post="{{ check_out_url }}"
+        hx-target="#res-sheet-panels"
+        hx-swap="innerHTML"
+        hx-confirm="Check out this guest now?"
+      >Check out</button>
+    {% endif %}
+    {% if can_record_payment %}
+      <button
+        type="button"
+        class="btn big{% if balance_due > 0 and not can_check_in and not leaving_today %} primary{% endif %}"
+        hx-get="{{ payment_modal_url }}"
+        hx-target="#res-pay-modal-host"
+        hx-swap="innerHTML"
+        {% if balance_due <= 0 %}disabled title="Nothing due to collect"{% endif %}
+      >Record payment</button>
+    {% endif %}
+    {% if can_check_out and not leaving_today %}
+      <button
+        type="button"
+        class="btn big"
+        hx-post="{{ check_out_url }}"
+        hx-target="#res-sheet-panels"
+        hx-swap="innerHTML"
+        hx-confirm="Check out before scheduled departure?"
+      >Check out</button>
+    {% endif %}
+    <button type="button" class="btn big" data-close-res>Close</button>
+  </div>
+</div>
+
+<div class="res-tab-panel" data-res-panel="folio">
+  {% if folio_rows or projected_room_total %}
+    <div class="tbl-wrap flat">
+      <table class="tbl folio">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Description</th>
+            <th class="num">Charge</th>
+            <th class="num">Payment</th>
+            <th class="num">Balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in folio_rows %}
+            <tr
+              title="{% if row.posted_by %}Posted by {{ row.posted_by }} · {% endif %}{{ row.line.posted_at|date:'j M Y, H:i' }}"
+            >
+              <td class="nowrap">
+                {% if row.line.night_date %}
+                  {{ row.line.night_date|date:"j M" }}
+                {% else %}
+                  {{ row.line.posted_at|date:"j M" }}
+                {% endif %}
+              </td>
+              <td>
+                {{ row.line.description }}
+                {% if row.is_payment and not row.reversed %}
+                  <button type="button" class="res-rev" disabled title="Coming soon">Reverse</button>
+                {% elif row.is_payment and row.reversed %}
+                  <span class="chip sm">Reversed</span>
+                {% endif %}
+              </td>
+              <td class="num">{% if row.charge %}{{ row.charge|money_bdt }}{% endif %}</td>
+              <td class="num">{% if row.payment %}{{ row.payment|money_bdt }}{% endif %}</td>
+              <td class="num">
+                {% if row.balance < 0 %}
+                  <span class="folio-bal-zero" title="Paid in advance">—</span>
+                {% else %}
+                  {{ row.balance|money_bdt }}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        {% if projected_room_total %}
+          <tfoot>
+            <tr class="folio-proj muted">
+              <td class="nowrap">{{ reservation.check_in|date:"j M" }}</td>
+              <td>
+                {% if confirmed %}
+                  Room charges at check-in · {{ nights }} night{{ nights|pluralize }} × {{ reservation.nightly_rate|money_bdt }}
+                {% else %}
+                  Room stay · {{ nights }} night{{ nights|pluralize }} × {{ reservation.nightly_rate|money_bdt }}
+                {% endif %}
+              </td>
+              <td class="num">{{ projected_room_total|money_bdt }}</td>
+              <td class="num"></td>
+              <td class="num">{{ balance_due|money_bdt }}</td>
+            </tr>
+          </tfoot>
+        {% endif %}
+      </table>
+    </div>
+    <p class="small muted res-folio-hint">Hover a line to see who posted it.</p>
+  {% else %}
+    <div class="empty sm">
+      <b>Nothing posted yet</b>
+      <span class="muted">
+        {% if confirmed %}
+          Room charges post at check-in: {{ nights }} night{{ nights|pluralize }} × {{ reservation.nightly_rate|money_bdt }}. Advance payments show here.
+        {% else %}
+          Charges and payments show here.
+        {% endif %}
+      </span>
+    </div>
+  {% endif %}
+</div>
+
+<div class="res-tab-panel" data-res-panel="guest" hidden>
+  <dl class="p-facts-list">
+    <div><dt>Name</dt><dd>{{ reservation.guest.name }}</dd></div>
+    {% if reservation.guest.phone %}
+      <div><dt>Mobile</dt><dd>{{ reservation.guest.phone }}</dd></div>
+    {% endif %}
+    {% if reservation.guest.email %}
+      <div><dt>Email</dt><dd>{{ reservation.guest.email }}</dd></div>
+    {% endif %}
+    {% if reservation.guest.id_number %}
+      <div><dt>{{ reservation.guest.get_id_type_display }}</dt><dd>{{ reservation.guest.id_number }}</dd></div>
+    {% endif %}
+    {% if reservation.guest.address %}
+      <div><dt>Address</dt><dd>{{ reservation.guest.address }}</dd></div>
+    {% endif %}
+    <div><dt>Source</dt><dd>{{ reservation.get_source_display }}</dd></div>
+    <div><dt>Rate</dt><dd>{{ reservation.nightly_rate|money_bdt }}/night</dd></div>
+  </dl>
+</div>
+
+<div class="res-tab-panel" data-res-panel="activity" hidden>
+  {% if events %}
+    <ul class="res-activity">
+      {% for ev in events %}
+        <li>
+          <span class="res-act-at">{{ ev.at|date:"j M Y, H:i" }}</span>
+          <span class="res-act-text">{{ ev.text }}</span>
+          {% if ev.actor %}<span class="muted small">· {{ ev.actor }}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted small">No activity logged yet.</p>
+  {% endif %}
+</div>

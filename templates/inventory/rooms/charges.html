@@ -1,0 +1,71 @@
+{% extends "layouts/app_shell.html" %}
+{% load static inventory_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="toolbar rooms-tabs-bar">
+    {% include "inventory/rooms/_tablinks.html" with rooms_tab="charges" %}
+  </div>
+
+  <p class="small muted" style="margin:0 0 16px;">What staff can add to a guest's bill. Change a price below; each change needs a reason and is logged.</p>
+
+  {% for section in sections %}
+    <section class="po-sec">
+      <h3>{{ section.label }}</h3>
+      {% if section.rows %}
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Charge</th>
+                <th class="num" style="text-align:right;">Price</th>
+                {% if can_rate_override %}<th></th>{% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in section.rows %}
+                <tr>
+                  <td class="strong">{{ row.charge.name }}</td>
+                  <td class="num" style="text-align:right;">
+                    {% if row.charge.default_price is None %}
+                      <span class="muted">Typed each time</span>
+                    {% else %}
+                      {{ row.charge.default_price|money_bdt }}
+                    {% endif %}
+                  </td>
+                  {% if can_rate_override %}
+                    <td>
+                      <form method="post" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+                        {% csrf_token %}
+                        <input type="hidden" name="charge_id" value="{{ row.charge.pk }}">
+                        <div class="field" style="min-width:120px;">
+                          <label>Price</label>
+                          <input type="number" name="default_price" class="inp sm num-inp" min="0" step="10" value="{% if row.charge.default_price %}{{ row.charge.default_price }}{% endif %}" placeholder="Blank">
+                        </div>
+                        <div class="field" style="min-width:160px;flex:1;">
+                          <label>Reason</label>
+                          <input type="text" name="reason" class="inp sm" placeholder="e.g. New laundry rates">
+                        </div>
+                        <button type="submit" class="btn sm">Save</button>
+                      </form>
+                    </td>
+                  {% endif %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="small muted">No charges in this group yet.</p>
+      {% endif %}
+    </section>
+  {% empty %}
+    <div class="empty-state">
+      <p><strong>No charges set up</strong></p>
+      <p class="small muted">Add charge catalog entries in admin or a future setup flow.</p>
+    </div>
+  {% endfor %}
+{% endblock %}

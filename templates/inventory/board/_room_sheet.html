@@ -1,0 +1,325 @@
+{% load bedlu_ui %}
+<header class="sheet-head">
+  <div class="hk-sheet-top">
+    <span class="hk-sheet-eyebrow">Room board</span>
+    <span class="sp"></span>
+    <button type="button" class="btn sm icon ghost" data-close-hk-sheet aria-label="Close">×</button>
+  </div>
+
+  <div class="hk-sheet-name">
+    <span>Room {{ room.number }}</span>
+    <span class="sp"></span>
+    {% if tile.is_ooo %}
+      <span class="hk-chip is-block">Out of order</span>
+    {% elif tile.is_oos %}
+      <span class="hk-chip is-block">Out of service</span>
+    {% elif tile.hk_status == "to_clean" %}
+      <span class="hk-chip is-attn">To clean</span>
+    {% elif tile.hk_status == "cleaned" %}
+      <span class="hk-chip is-out">Cleaned</span>
+    {% else %}
+      <span class="hk-ready">{% bedlu_icon "check" %}Ready</span>
+    {% endif %}
+  </div>
+
+  <div class="hk-sheet-meta">
+    {{ room.room_type.name }} · {{ floor_label }}
+  </div>
+
+  <dl class="p-facts">
+    <div>
+      <dt>Now</dt>
+      <dd>
+        {{ tile.occ_label }}
+        {% if checked_in_res %}
+          <div class="small">
+            {% if can_edit_names %}
+              <a href="{% url 'reservations:stay' %}?q={{ checked_in_res.code }}" class="hk-guest-link">{{ checked_in_res.guest.name }}</a> ·
+            {% endif %}
+            {{ checked_in_res.check_in|date:"j M" }} → {{ checked_in_res.check_out|date:"j M" }}
+          </div>
+        {% endif %}
+        {% if arrival_res %}
+          <div class="small">
+            {% if checked_in_res %}Arriving: {% endif %}
+            {% if can_edit_names %}
+              <a href="{% url 'reservations:stay' %}?q={{ arrival_res.code }}" class="hk-guest-link">{{ arrival_res.guest.name }}</a> ·
+            {% endif %}
+            {{ arrival_res.check_in|date:"j M" }} → {{ arrival_res.check_out|date:"j M" }}
+          </div>
+        {% endif %}
+      </dd>
+    </div>
+
+    <div>
+      <dt>Cleaning</dt>
+      <dd>
+        {{ tile.hk_label }}
+        {% if hk and hk.updated_at %}
+          <div class="small muted">
+            {{ hk.updated_at|date:"j M · H:i" }}{% if hk_actor %} · {{ hk_actor }}{% endif %}
+          </div>
+        {% endif %}
+      </dd>
+    </div>
+
+    <div>
+      <dt>Service</dt>
+      <dd>
+        {% if tile.is_ooo %}
+          <span class="hk-svc-attn">Out of order</span> · {{ ooo_period.reason }}{% if ooo_period.end_date %} · back {{ ooo_period.end_date|date:"j M" }}{% endif %}
+          <div class="small muted">A manager returns it to service in Rooms.</div>
+        {% elif tile.is_oos %}
+          <span class="hk-svc-attn">Out of service</span> · {{ tile.oos_reason }}{% if tile.oos_date_label %} · {{ tile.oos_date_label }}{% endif %}
+          {% if hk.out_of_service_at or oos_actor %}
+            <div class="small muted">
+              {% if hk.out_of_service_at %}{{ hk.out_of_service_at|date:"j M · H:i" }}{% endif %}{% if hk.out_of_service_at and oos_actor %} · {% endif %}{{ oos_actor }}
+            </div>
+          {% endif %}
+        {% elif tile.is_oos_scheduled %}
+          In service
+          <div class="small muted">
+            Scheduled out of service · {{ tile.oos_date_label }} · {{ tile.oos_reason }}
+          </div>
+        {% else %}
+          In service
+        {% endif %}
+      </dd>
+    </div>
+
+    {% if tile.is_first or tile.dnd %}
+      <div>
+        <dt>Note</dt>
+        <dd>
+          {% if tile.is_first %}
+            <span class="hk-note">{% bedlu_icon "priority" %}First in line: a guest is waiting</span>
+          {% endif %}
+          {% if tile.is_first and tile.dnd %} · {% endif %}
+          {% if tile.dnd %}
+            <span>Do not disturb today</span>
+          {% endif %}
+        </dd>
+      </div>
+    {% endif %}
+  </dl>
+</header>
+
+<section class="sheet-body">
+  {% if oos_arrival_warning %}
+    <div class="hk-warnbox">
+      <p>{% bedlu_icon "warn" %}<b>{% if can_edit_names %}{{ arrival_res.guest.name }}{% else %}A guest{% endif %} arrives today in this room.</b></p>
+      <p class="small">Move the booking to another room before they arrive.</p>
+      {% if can_edit_names %}
+        <div>
+          <a href="{% url 'reservations:grid' %}?q={{ arrival_res.code }}" class="btn sm">Open the booking</a>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <div class="inline-form gated hk-oos-form" data-hk-oos-form {% if not open_oos_form %}hidden{% endif %}>
+    <form
+      method="post"
+      action="{% url 'board:room_action' room.pk %}"
+      hx-post="{% url 'board:room_action' room.pk %}"
+      hx-target="#hk-sheet-host"
+      hx-swap="innerHTML"
+      class="form-stack"
+    >
+      {% csrf_token %}
+      <input type="hidden" name="action" value="oos">
+      <input type="hidden" name="source" value="sheet">
+      <input type="hidden" name="filter" value="{{ filter_mode }}">
+      <div class="field">
+        <label for="hkOosWhy">What is wrong? <span class="muted">(required)</span></label>
+        <input
+          id="hkOosWhy"
+          name="oos_reason"
+          class="inp"
+          value="{{ oos_reason_value|default:'' }}"
+          placeholder="e.g. AC not cooling"
+          autocomplete="off"
+        >
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="hkOosStart">From</label>
+          <input
+            id="hkOosStart"
+            type="date"
+            name="oos_start_date"
+            class="inp"
+            value="{{ oos_start_value|default:today_iso }}"
+            required
+          >
+        </div>
+        <div class="field">
+          <label for="hkOosEnd">Back on <span class="muted">(optional)</span></label>
+          <input
+            id="hkOosEnd"
+            type="date"
+            name="oos_end_date"
+            class="inp"
+            value="{{ oos_end_value|default:'' }}"
+          >
+        </div>
+      </div>
+      {% if oos_error %}
+        <p class="field-error">{{ oos_error }}</p>
+      {% endif %}
+      <p class="small muted">
+        Nobody is given this room for these dates until it is back in service. It stays on sale, and shows on the reservation grid. To take it off sale, a manager sets it out of order.
+      </p>
+      <div class="hk-oos-foot">
+        <button type="button" class="btn sm" data-hk-oos-cancel>Cancel</button>
+        <button type="submit" class="btn sm primary">Set out of service</button>
+      </div>
+    </form>
+  </div>
+
+  {% if can_mark_back or can_send_back or can_set_oos or can_back_in_service or can_toggle_dnd or can_priority_or_notify %}
+    <div data-hk-actions-wrap {% if open_oos_form %}hidden{% endif %}>
+      <p class="hk-sect-lbl">More</p>
+      <div class="hk-actions">
+        {% if can_mark_back %}
+          <form
+            method="post"
+            action="{% url 'board:room_action' room.pk %}"
+            hx-post="{% url 'board:room_action' room.pk %}"
+            hx-target="#hk-sheet-host"
+            hx-swap="innerHTML"
+          >
+            {% csrf_token %}
+            <input type="hidden" name="action" value="to_clean">
+            <input type="hidden" name="source" value="sheet">
+            <input type="hidden" name="filter" value="{{ filter_mode }}">
+            <button type="submit" class="btn">Mark to clean</button>
+          </form>
+        {% endif %}
+
+        {% if can_send_back %}
+          <form
+            method="post"
+            action="{% url 'board:room_action' room.pk %}"
+            hx-post="{% url 'board:room_action' room.pk %}"
+            hx-target="#hk-sheet-host"
+            hx-swap="innerHTML"
+          >
+            {% csrf_token %}
+            <input type="hidden" name="action" value="to_clean">
+            <input type="hidden" name="source" value="sheet">
+            <input type="hidden" name="filter" value="{{ filter_mode }}">
+            <button type="submit" class="btn">Send back to clean</button>
+          </form>
+        {% endif %}
+
+        {% if can_set_oos %}
+          <button type="button" class="btn" data-hk-oos-open>Out of service…</button>
+        {% endif %}
+
+        {% if can_back_in_service %}
+          <form
+            method="post"
+            action="{% url 'board:room_action' room.pk %}"
+            hx-post="{% url 'board:room_action' room.pk %}"
+            hx-target="#hk-sheet-host"
+            hx-swap="innerHTML"
+          >
+            {% csrf_token %}
+            <input type="hidden" name="action" value="oos_end">
+            <input type="hidden" name="source" value="sheet">
+            <input type="hidden" name="filter" value="{{ filter_mode }}">
+            <button type="submit" class="btn">
+              {% if tile.is_oos %}Back in service{% else %}Cancel scheduled out of service{% endif %}
+            </button>
+          </form>
+        {% endif %}
+
+        {% if can_toggle_dnd %}
+          <form
+            method="post"
+            action="{% url 'board:room_action' room.pk %}"
+            hx-post="{% url 'board:room_action' room.pk %}"
+            hx-target="#hk-sheet-host"
+            hx-swap="innerHTML"
+          >
+            {% csrf_token %}
+            <input type="hidden" name="action" value="dnd">
+            <input type="hidden" name="source" value="sheet">
+            <input type="hidden" name="filter" value="{{ filter_mode }}">
+            <button type="submit" class="btn">
+              {% if tile.dnd %}Clear do not disturb{% else %}Do not disturb today{% endif %}
+            </button>
+          </form>
+        {% endif %}
+
+        {% if can_priority_or_notify %}
+          <form
+            method="post"
+            action="{% url 'board:room_action' room.pk %}"
+            hx-post="{% url 'board:room_action' room.pk %}"
+            hx-target="#hk-sheet-host"
+            hx-swap="innerHTML"
+          >
+            {% csrf_token %}
+            <input type="hidden" name="action" value="priority">
+            <input type="hidden" name="source" value="sheet">
+            <input type="hidden" name="filter" value="{{ filter_mode }}">
+            <button type="submit" class="btn">
+              {% bedlu_icon "priority" %}
+              {% if tile.is_first %}Take out of first in line{% else %}Put first in line{% endif %}
+            </button>
+          </form>
+
+          <form
+            method="post"
+            action="{% url 'board:room_action' room.pk %}"
+            hx-post="{% url 'board:room_action' room.pk %}"
+            hx-target="#hk-sheet-host"
+            hx-swap="innerHTML"
+          >
+            {% csrf_token %}
+            <input type="hidden" name="action" value="notify">
+            <input type="hidden" name="source" value="sheet">
+            <input type="hidden" name="filter" value="{{ filter_mode }}">
+            <button type="submit" class="btn">
+              {% bedlu_icon "bell" %}
+              {% if notify_when_ready %}Stop telling me{% else %}Tell me when it's ready{% endif %}
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if history %}
+    <p class="hk-sect-lbl">History</p>
+    <ol class="timeline">
+      {% for entry in history %}
+        <li>
+          <span class="small muted">{{ entry.at|date:"j M · H:i" }} · {{ entry.actor }}</span>
+          <div>{{ entry.message }}</div>
+        </li>
+      {% endfor %}
+    </ol>
+  {% endif %}
+</section>
+
+<footer class="sheet-foot" data-hk-sheet-foot {% if open_oos_form %}hidden{% endif %}>
+  <button type="button" class="btn" data-close-hk-sheet>Close</button>
+  {% if tile.next_action %}
+    <form
+      method="post"
+      action="{% url 'board:room_action' room.pk %}"
+      hx-post="{% url 'board:room_action' room.pk %}"
+      hx-target="#hk-sheet-host"
+      hx-swap="innerHTML"
+    >
+      {% csrf_token %}
+      <input type="hidden" name="action" value="next">
+      <input type="hidden" name="source" value="sheet">
+      <input type="hidden" name="filter" value="{{ filter_mode }}">
+      <button type="submit" class="btn primary big">{% bedlu_icon "check" %}{{ tile.next_label }}</button>
+    </form>
+  {% endif %}
+</footer>

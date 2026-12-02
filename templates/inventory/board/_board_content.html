@@ -1,0 +1,137 @@
+{% load bedlu_ui %}
+<div data-board-filter="{{ filter_mode }}">
+  <div class="toolbar board-toolbar">
+    <div class="seg board-seg" role="group" aria-label="Rooms to show">
+      <a
+        href="{% url 'board:index' %}"
+        class="{% if filter_mode == 'all' %}on{% endif %}"
+        aria-current="{% if filter_mode == 'all' %}page{% else %}false{% endif %}"
+        hx-get="{{ board_panel_url }}?filter=all"
+        hx-target="#board-panel"
+        hx-swap="innerHTML"
+        hx-push-url="{% url 'board:index' %}"
+      >All rooms <span class="cnt">{{ total_count }}</span></a>
+      <a
+        href="{% url 'board:index' %}?filter=clean"
+        class="{% if filter_mode == 'clean' %}on{% endif %}"
+        aria-current="{% if filter_mode == 'clean' %}page{% else %}false{% endif %}"
+        hx-get="{{ board_panel_url }}?filter=clean"
+        hx-target="#board-panel"
+        hx-swap="innerHTML"
+        hx-push-url="{% url 'board:index' %}?filter=clean"
+      >To clean <span class="cnt">{{ to_clean_count }}</span></a>
+    </div>
+
+    <span class="sp"></span>
+
+    {% if can_manage_rooms %}
+      <details class="pop board-more">
+        <summary class="board-more-btn" aria-label="Room board options" title="Options">
+          {% bedlu_icon "more" %}
+        </summary>
+        <div class="pop-body menu">
+          <form
+            method="post"
+            action="{{ inspection_toggle_url }}"
+            hx-post="{{ inspection_toggle_url }}"
+            hx-target="#board-panel"
+            hx-swap="innerHTML"
+          >
+            {% csrf_token %}
+            <input type="hidden" name="filter" value="{{ filter_mode }}">
+            <button type="submit">
+              {% if inspection_enabled %}
+                Turn off the inspection step
+              {% else %}
+                Turn on the inspection step
+              {% endif %}
+            </button>
+          </form>
+        </div>
+      </details>
+    {% endif %}
+  </div>
+
+  <p class="board-summary">
+    {% for part in summary_parts %}{% if not forloop.first %} · {% endif %}{% if part.attn %}<span class="attn">{{ part.text }}</span>{% else %}{{ part.text }}{% endif %}{% endfor %}. {{ summary_hint }}
+  </p>
+
+  {% if filter_mode == "all" and first_in_line %}
+    <section class="hk-first" aria-label="First in line">
+      <h3>{% bedlu_icon "priority" %}First in line</h3>
+      <ol>
+        {% for tile in first_in_line %}
+          <li>
+            <button
+              type="button"
+              class="hk-first-room"
+              data-hk-sheet-url="{% url 'board:room_sheet' tile.room.pk %}?filter={{ filter_mode }}"
+            >{{ tile.room.number }}</button>
+            <span class="small muted">
+              Guest waiting{% if tile.priority_at %} · since {{ tile.priority_at|date:"H:i" }}{% endif %}{% if tile.priority_by %} · {{ tile.priority_by }}{% endif %}
+            </span>
+            {% if tile.next_action %}
+              <form
+                method="post"
+                action="{% url 'board:room_action' tile.room.pk %}"
+                hx-post="{% url 'board:room_action' tile.room.pk %}"
+                hx-target="#board-panel"
+                hx-swap="innerHTML"
+              >
+                {% csrf_token %}
+                <input type="hidden" name="action" value="next">
+                <input type="hidden" name="source" value="tile">
+                <input type="hidden" name="filter" value="{{ filter_mode }}">
+                <button
+                  type="submit"
+                  class="btn sm"
+                  aria-label="Mark Room {{ tile.room.number }} {{ tile.next_action.1|lower }}"
+                >{% bedlu_icon "check" %}{{ tile.next_label }}</button>
+              </form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+  {% endif %}
+
+  {% if filter_mode == "clean" %}
+    {% if clean_tiles %}
+      <p class="small muted board-summary">
+        In cleaning order: a waiting guest first, then rooms someone arrives in today, then empty rooms, then rooms guests leave today, then stayovers.
+      </p>
+      <div class="hk-grid">
+        {% for tile in clean_tiles %}
+          {% include "inventory/board/_room_tile.html" with tile=tile filter_mode=filter_mode %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="board-empty">
+        <b>Every room is ready</b>
+        <span>Rooms turn To clean by themselves at check-out, and for stayovers at day close.</span>
+      </div>
+    {% endif %}
+  {% else %}
+    {% if floor_groups %}
+      {% for floor in floor_groups %}
+        <section class="hk-floor" aria-label="{{ floor.heading }}">
+          <h3>{{ floor.heading }}</h3>
+          <div class="hk-grid">
+            {% for tile in floor.tiles %}
+              {% include "inventory/board/_room_tile.html" with tile=tile filter_mode=filter_mode %}
+            {% endfor %}
+          </div>
+        </section>
+      {% endfor %}
+    {% else %}
+      <div class="board-empty">
+        <b>No guest rooms yet</b>
+        <span>Add rooms in Rooms to see them on the Room board.</span>
+      </div>
+    {% endif %}
+  {% endif %}
+
+  <p class="hk-key">
+    DND do not disturb today · Out of service: nobody is given it, it stays on sale · Out of order: off sale
+  </p>
+</div>

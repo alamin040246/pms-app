@@ -1,0 +1,86 @@
+{% load reservation_ui %}
+{% if has_rows %}
+  <div
+    class="gr"
+    style="--w: {{ cell_width }}px; --n: {{ span }};"
+  >
+    <div class="g-head">
+      <div class="g-lab lbl">Room</div>
+      <div class="g-days">
+        {% for d in days %}
+          <div class="g-day {% if d.weekday >= 5 %}we{% endif %} {% if d == today %}today{% endif %}">
+            <span>{{ d|grid_day_label:forloop.counter0 }}</span>
+            <b>{{ d.day }}</b>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% for group in groups %}
+      <div class="g-grp" data-type="{{ group.room_type.pk }}">
+        <button type="button" class="g-lab g-grpbtn" data-act="toggle-group" aria-expanded="true">
+          <span class="car" aria-hidden="true">▼</span>
+          <b>{{ group.room_type.name }}</b>
+          <span class="muted">
+            {% if group.room_type.is_hall %}
+              — 1 hall · {% if group.free_tonight %}free today{% else %}booked today{% endif %}
+            {% else %}
+              — {{ group.room_count }} room{{ group.room_count|pluralize }} · {{ group.free_tonight }} free tonight
+            {% endif %}
+          </span>
+        </button>
+        <div class="g-cells g-gc" aria-hidden="true"></div>
+        {% if today_index != None %}
+          <i class="g-today g-today-grp" style="left: calc(var(--lab) + {{ today_index }} * var(--w)); width: var(--w);"></i>
+        {% endif %}
+      </div>
+      <div class="g-grp-body" data-type-body="{{ group.room_type.pk }}">
+        {% for row in group.rows %}
+          <div class="g-row" data-room="{{ row.room.number|lower }}">
+            <div class="g-lab">
+              <b>{% if row.room.number == 'HALL' %}Hall{% else %}{{ row.room.number }}{% endif %}</b>
+            </div>
+            <div class="g-cells" data-cells="{{ row.room.pk }}">
+              {% if today_index != None %}
+                <i class="g-today" style="left: calc({{ today_index }} * var(--w)); width: var(--w);"></i>
+              {% endif %}
+              {% for ooo in row.ooo_bars %}
+                <div
+                  class="ooo"
+                  style="left: {{ ooo.left_px }}px; width: {{ ooo.width_px }}px;"
+                  title="{{ ooo.title }}"
+                ><span>Out of order</span></div>
+              {% endfor %}
+              {% for oos in row.oos_bars %}
+                <div
+                  class="oos"
+                  style="left: {{ oos.left_px }}px; width: {{ oos.width_px }}px;"
+                  title="{{ oos.title }}"
+                ><span>Out of service</span></div>
+              {% endfor %}
+              {% for bar in row.bars %}
+                <button
+                  type="button"
+                  id="res-grid-bar-{{ bar.reservation_id }}"
+                  class="bar {{ bar.status }}{% if search_query %}{% if bar.search_hit %} hit{% else %} dim{% endif %}{% endif %}"
+                  style="left: {{ bar.left_px }}px; width: {{ bar.width_px }}px;"
+                  title="{{ bar.title }}"
+                  data-res-id="{{ bar.reservation_id }}"
+                  hx-get="{% url 'reservations:sheet' bar.reservation_id %}"
+                  hx-target="#res-sheet-panels"
+                  hx-swap="innerHTML"
+                >
+                  <span class="bl">{{ bar.guest_name|guest_surname }}</span>
+                </button>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty">
+    <b>No rooms to show</b>
+    <p class="muted">Add rooms under Rooms, then return here to plan bookings.</p>
+  </div>
+{% endif %}

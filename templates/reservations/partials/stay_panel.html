@@ -1,0 +1,353 @@
+{% load bedlu_ui inventory_ui reservation_ui %}
+
+{% if tab == 'arrivals' %}
+  {% if total_in_tab %}
+    <div class="tbl-wrap stay-tbl-wrap">
+      <table class="tbl stay-tbl">
+        <colgroup>
+          <col style="min-width:11rem">
+          <col style="width:5.5rem">
+          <col style="width:7.5rem">
+          <col style="min-width:8rem">
+          <col style="width:4.5rem">
+          <col style="width:6.5rem">
+          <col style="width:6.5rem">
+          <col style="width:7.5rem">
+          {% if can_edit_reservation %}<col style="width:6.5rem">{% endif %}
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Guest</th>
+            <th scope="col">Room</th>
+            <th scope="col">Room ready</th>
+            <th scope="col">Room type</th>
+            <th scope="col" class="num">Nights</th>
+            <th scope="col">Source</th>
+            <th scope="col" class="num">Balance</th>
+            <th scope="col">Status</th>
+            {% if can_edit_reservation %}<th scope="col" class="num stay-act" aria-label="Actions"></th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% with r=row.reservation %}
+              <tr
+                class="stay-row click"
+                data-res-id="{{ r.pk }}"
+                tabindex="0"
+                hx-get="{% url 'reservations:sheet' r.pk %}"
+                hx-target="#res-sheet-panels"
+                hx-swap="innerHTML"
+              >
+                <td>
+                  <div class="stay-guest">
+                    <span class="gname strong">{{ r.guest.name }}</span>
+                    {% if row.guest_stays > 1 %}
+                      <span class="ret-t">↩{{ row.guest_stays }}</span>
+                    {% endif %}
+                  </div>
+                  <span class="small muted">{{ r.code }}</span>
+                </td>
+                <td><span class="stay-room">{{ r.room.number }}</span></td>
+                <td>
+                  {% if r.status == 'confirmed' and r.room.housekeeping %}
+                    <span class="chip hk-{{ r.room.housekeeping.status }}">{{ r.room.housekeeping.status|hk_label }}</span>
+                  {% endif %}
+                </td>
+                <td>{{ r.room_type.name }}</td>
+                <td class="num">{{ row.nights }}</td>
+                <td>{{ r.get_source_display }}</td>
+                <td class="num{% if row.balance_due > 0 %} attn{% endif %}">{{ row.balance_due|money_bdt }}</td>
+                <td>
+                  {% if r.status == 'confirmed' %}
+                    <span class="chip attn">Not yet in</span>
+                  {% else %}
+                    <span class="chip ok">Checked in</span>
+                  {% endif %}
+                </td>
+                {% if can_edit_reservation %}
+                  <td class="num stay-act">
+                    {% if r.status == 'confirmed' and r.check_in <= today %}
+                      <button
+                        type="button"
+                        class="btn sm primary"
+                        hx-post="{% url 'reservations:check_in' r.pk %}"
+                        hx-target="#res-sheet-panels"
+                        hx-swap="innerHTML"
+                        data-stay-action
+                      >Check in</button>
+                    {% endif %}
+                  </td>
+                {% endif %}
+              </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif search_query and any_in_lists %}
+    <div class="empty">
+      <b>No matches here</b>
+      <span>Nothing for “{{ search_query }}” in today’s arrivals. Try another tab — counts in the toolbar show where guests appear.</span>
+    </div>
+  {% elif search_query %}
+    <div class="empty">
+      <b>Not staying today</b>
+      <span>“{{ search_query }}” isn’t arriving, in-house or leaving today.</span>
+      <a class="btn" href="{{ query_all_bookings }}">Search all bookings</a>
+    </div>
+  {% else %}
+    <div class="empty">
+      <b>No arrivals today</b>
+      <span>New bookings for tonight will show here.</span>
+      {% if can_book %}
+        <button type="button" class="btn" data-open-booking>+ New booking</button>
+      {% endif %}
+    </div>
+  {% endif %}
+
+{% elif tab == 'inhouse' %}
+  {% if total_in_tab %}
+    <div class="tbl-wrap stay-tbl-wrap">
+      <table class="tbl stay-tbl">
+        <colgroup>
+          <col style="width:5.5rem">
+          <col style="min-width:11rem">
+          <col style="width:8.5rem">
+          <col style="width:6.5rem">
+          <col style="width:7rem">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">
+              <a
+                class="th-sort {% if sort == 'room' %}on{% endif %}"
+                href="?tab=inhouse&amp;sort=room{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}"
+              >Room</a>
+            </th>
+            <th scope="col">Guest</th>
+            <th scope="col">
+              <a
+                class="th-sort {% if sort == 'dep' %}on{% endif %}"
+                href="?tab=inhouse&amp;sort=dep{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}"
+              >Departure</a>
+            </th>
+            <th scope="col" class="num">Balance</th>
+            <th scope="col" class="num">Nights remaining</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% with r=row.reservation %}
+              <tr
+                class="stay-row click"
+                data-res-id="{{ r.pk }}"
+                tabindex="0"
+                hx-get="{% url 'reservations:sheet' r.pk %}"
+                hx-target="#res-sheet-panels"
+                hx-swap="innerHTML"
+              >
+                <td><span class="stay-room">{{ r.room.number }}</span></td>
+                <td>
+                  <div class="stay-guest">
+                    <span class="gname strong">{{ r.guest.name }}</span>
+                    {% if row.guest_stays > 1 %}
+                      <span class="ret-t">↩{{ row.guest_stays }}</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td>
+                  {% if r.check_out == today %}
+                    <b>Today</b>
+                  {% else %}
+                    {{ r.check_out|grid_dow }} {{ r.check_out|date:"j M" }}
+                  {% endif %}
+                </td>
+                <td class="num{% if row.balance_due > 0 %} attn strong{% endif %}">{{ row.balance_due|money_bdt }}</td>
+                <td class="num">{{ row.nights_remaining }}</td>
+              </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif search_query and any_in_lists %}
+    <div class="empty">
+      <b>No matches here</b>
+      <span>Nothing for “{{ search_query }}” among in-house guests.</span>
+    </div>
+  {% elif search_query %}
+    <div class="empty">
+      <b>Not staying today</b>
+      <span>“{{ search_query }}” isn’t on today’s lists.</span>
+      <a class="btn" href="{{ query_all_bookings }}">Search all bookings</a>
+    </div>
+  {% else %}
+    <div class="empty">
+      <b>Nobody is in-house</b>
+      <span>Checked-in guests will show here.</span>
+    </div>
+  {% endif %}
+
+{% elif tab == 'departures' %}
+  {% if total_in_tab %}
+    <div class="tbl-wrap stay-tbl-wrap">
+      <table class="tbl stay-tbl">
+        <colgroup>
+          <col style="width:5.5rem">
+          <col style="min-width:11rem">
+          <col style="width:6.5rem">
+          <col style="width:6.5rem">
+          <col style="width:8.5rem">
+          {% if can_edit_reservation %}<col style="width:6.5rem">{% endif %}
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Room</th>
+            <th scope="col">Guest</th>
+            <th scope="col" class="num">Balance due</th>
+            <th scope="col">Check-out</th>
+            <th scope="col">Status</th>
+            {% if can_edit_reservation %}<th scope="col" class="num stay-act" aria-label="Actions"></th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% with r=row.reservation %}
+              <tr
+                class="stay-row click"
+                data-res-id="{{ r.pk }}"
+                tabindex="0"
+                hx-get="{% url 'reservations:sheet' r.pk %}"
+                hx-target="#res-sheet-panels"
+                hx-swap="innerHTML"
+              >
+                <td><span class="stay-room">{{ r.room.number }}</span></td>
+                <td>
+                  <div class="stay-guest">
+                    <span class="gname strong">{{ r.guest.name }}</span>
+                    {% if row.guest_stays > 1 %}
+                      <span class="ret-t">↩{{ row.guest_stays }}</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td class="num{% if r.status == 'checked_in' and row.balance_due > 0 %} attn strong{% endif %}">{{ row.balance_due|money_bdt }}</td>
+                <td>{% if r.status == 'checked_out' %}Left{% else %}By 12:00{% endif %}</td>
+                <td>
+                  {% if r.status == 'checked_in' %}
+                    {% if row.balance_due > 0 %}
+                      <span class="chip attn">Unsettled</span>
+                    {% else %}
+                      <span class="chip ok">Ready to leave</span>
+                    {% endif %}
+                  {% else %}
+                    <span class="chip">Checked out</span>
+                  {% endif %}
+                </td>
+                {% if can_edit_reservation %}
+                  <td class="num stay-act">
+                    {% if r.status == 'checked_in' %}
+                      <button
+                        type="button"
+                        class="btn sm"
+                        hx-post="{% url 'reservations:check_out' r.pk %}"
+                        hx-target="#res-sheet-panels"
+                        hx-swap="innerHTML"
+                        hx-confirm="Check out this guest now?"
+                        data-stay-action
+                      >Check out</button>
+                    {% endif %}
+                  </td>
+                {% endif %}
+              </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif search_query and any_in_lists %}
+    <div class="empty">
+      <b>No matches here</b>
+      <span>Nothing for “{{ search_query }}” in today’s departures.</span>
+    </div>
+  {% elif search_query %}
+    <div class="empty">
+      <b>Not staying today</b>
+      <span>“{{ search_query }}” isn’t on today’s lists.</span>
+      <a class="btn" href="{{ query_all_bookings }}">Search all bookings</a>
+    </div>
+  {% else %}
+    <div class="empty">
+      <b>No departures today</b>
+      <span>Guests leaving today will show here.</span>
+    </div>
+  {% endif %}
+
+{% elif tab == 'owed' %}
+  {% if total_in_tab %}
+    <div class="tbl-wrap stay-tbl-wrap">
+      <table class="tbl stay-tbl">
+        <colgroup>
+          <col style="min-width:11rem">
+          <col style="width:5.5rem">
+          <col style="width:6.5rem">
+          <col style="width:6.5rem">
+          {% if can_edit_reservation %}<col style="width:6.5rem">{% endif %}
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Guest</th>
+            <th scope="col">Room</th>
+            <th scope="col">Left on</th>
+            <th scope="col" class="num">Still owed</th>
+            {% if can_edit_reservation %}<th scope="col" class="num stay-act" aria-label="Actions"></th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% with r=row.reservation %}
+              <tr
+                class="stay-row click"
+                data-res-id="{{ r.pk }}"
+                tabindex="0"
+                hx-get="{% url 'reservations:sheet' r.pk %}"
+                hx-target="#res-sheet-panels"
+                hx-swap="innerHTML"
+              >
+                <td>
+                  <div class="stay-guest">
+                    <span class="gname strong">{{ r.guest.name }}</span>
+                    {% if row.guest_stays > 1 %}
+                      <span class="ret-t">↩{{ row.guest_stays }}</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td><span class="stay-room">{{ r.room.number }}</span></td>
+                <td>{{ r.check_out|date:"j M" }}</td>
+                <td class="num attn strong">{{ row.balance_due|money_bdt }}</td>
+                {% if can_edit_reservation %}
+                  <td class="num stay-act">
+                    <button
+                      type="button"
+                      class="btn sm"
+                      hx-get="{% url 'reservations:payment_modal' r.pk %}"
+                      hx-target="#res-pay-modal-host"
+                      hx-swap="innerHTML"
+                      data-stay-action
+                      {% if row.balance_due <= 0 %}disabled{% endif %}
+                    >Collect</button>
+                  </td>
+                {% endif %}
+              </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <b>Nobody owes money</b>
+      <span>Guests who left without paying in full show here.</span>
+    </div>
+  {% endif %}
+{% endif %}

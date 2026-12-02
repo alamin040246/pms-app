@@ -1,0 +1,140 @@
+{% extends "layouts/app_shell.html" %}
+{% load static bedlu_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'maintenance/css/tickets.css' %}">
+  <script src="{% static 'inventory/js/sheets.js' %}" defer></script>
+  <script src="{% static 'maintenance/js/tickets.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="maintenance-page">
+    <div class="toolbar">
+      <div>
+        <h2 class="page-title">Maintenance tickets</h2>
+        <p class="page-lead">Track and resolve room and property issues.</p>
+      </div>
+      <span class="sp"></span>
+      <button type="button" class="btn sm primary" data-open-ticket-sheet>+ New ticket</button>
+    </div>
+
+    <div class="tbl-wrap">
+      {% if tickets %}
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th scope="col">Ticket</th>
+              <th scope="col">Room</th>
+              <th scope="col">Area / Item</th>
+              <th scope="col">Problem</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+              <th scope="col">Reported by</th>
+              <th scope="col">Reported</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in tickets %}
+              <tr>
+                <td><span class="ticket-number">{{ t.number }}</span></td>
+                <td>{{ t.room.number|default:"—" }}</td>
+                <td>{{ t.area|default:"—" }} / {{ t.item }}</td>
+                <td>{{ t.problem }}</td>
+                <td><span class="pill priority-{{ t.priority }}">{{ t.get_priority_display }}</span></td>
+                <td><span class="pill {% if t.is_open %}is-open{% else %}is-closed{% endif %}">{% if t.is_open %}Open{% else %}Closed{% endif %}</span></td>
+                <td>{{ t.reported_by|default:"—" }}</td>
+                <td>{{ t.reported_at|date:"j M Y" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">
+          <p class="empty-title">No maintenance tickets</p>
+          <p class="small muted">Tickets created here appear on the dashboard and can be closed when resolved.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <button
+      type="button"
+      id="ticket-add-scrim"
+      class="sheet-scrim"
+      hidden
+      data-close-ticket-sheet
+      aria-label="Close add ticket panel"
+    ></button>
+    <aside
+      id="ticket-add-sheet"
+      class="sheet"
+      role="dialog"
+      aria-labelledby="ticket-add-title"
+      aria-modal="true"
+      aria-hidden="true"
+      data-sheet
+      data-scrim="ticket-add-scrim"
+      data-open-selector="[data-open-ticket-sheet]"
+      data-close-selector="[data-close-ticket-sheet]"
+      data-open-on-load="{% if open_add_sheet %}true{% else %}false{% endif %}"
+    >
+      <header class="sheet-head">
+        <div class="sheet-top">
+          <h2 id="ticket-add-title" class="sheet-title">Add ticket</h2>
+          <span class="sp"></span>
+          <button type="button" class="btn icon ghost" data-close-ticket-sheet aria-label="Close">×</button>
+        </div>
+        <p class="sheet-lead" id="ticket-add-lead">Log a new maintenance ticket for this property.</p>
+      </header>
+      <form method="post" action="{% url 'maintenance:ticket_create' %}" class="sheet-form" id="ticket-add-form">
+        <section class="sheet-body form-stack">
+          {% csrf_token %}
+          <div class="row2">
+            <div class="field">
+              <label for="{{ create_form.number.id_for_label }}" class="flabel">Ticket number</label>
+              {{ create_form.number }}
+              {% for err in create_form.number.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+            </div>
+            <div class="field">
+              <label for="{{ create_form.room.id_for_label }}" class="flabel">Room</label>
+              {{ create_form.room }}
+              {% for err in create_form.room.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="{{ create_form.area.id_for_label }}" class="flabel">Area</label>
+              {{ create_form.area }}
+              {% for err in create_form.area.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+            </div>
+            <div class="field">
+              <label for="{{ create_form.item.id_for_label }}" class="flabel">Item</label>
+              {{ create_form.item }}
+              {% for err in create_form.item.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+            </div>
+          </div>
+          <div class="field">
+            <label for="{{ create_form.problem.id_for_label }}" class="flabel">Problem</label>
+            {{ create_form.problem }}
+            {% for err in create_form.problem.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="{{ create_form.priority.id_for_label }}" class="flabel">Priority</label>
+              {{ create_form.priority }}
+              {% for err in create_form.priority.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+            </div>
+          </div>
+          {% if create_form.non_field_errors %}
+            {% for err in create_form.non_field_errors %}
+              <p class="field-error">{{ err }}</p>
+            {% endfor %}
+          {% endif %}
+        </section>
+        <footer class="sheet-foot">
+          <button type="button" class="btn" data-close-ticket-sheet>Cancel</button>
+          <button type="submit" class="btn primary">Create ticket</button>
+        </footer>
+      </form>
+    </aside>
+  </div>
+{% endblock %}
