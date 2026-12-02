@@ -114,3 +114,36 @@ table.tbl {
   font-weight: 600;
   color: var(--ink);
 }
+
+/* Add ticket sheet — matches Bedlu create-sheet layout */
+.ticket-sheet {
+  width: min(480px, 100%);
+}
+
+.ticket-sheet .sheet-head {
+  padding: 16px 24px;
+}
+
+.ticket-sheet .sheet-body {
+  padding: 18px 24px 24px;
+}
+
+.ticket-sheet .sheet-foot {
+  padding: 12px 24px calc(12px + env(safe-area-inset-bottom, 0));
+}
+
+.ticket-sheet .foot-act {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.ticket-sheet .foot-act > .btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ticket-sheet .foot-act > .btn.primary {
+  flex: 1.6 1 0;
+}
