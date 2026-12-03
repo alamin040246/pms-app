@@ -1,0 +1,83 @@
+{% load bedlu_ui %}
+<div class="sheet-head">
+  <div class="sheet-top">
+    <h2 class="sheet-title" id="stock-sheet-title">Record purchase</h2>
+    <span class="sp"></span>
+    <button type="button" class="btn sm icon ghost" data-close-stock-sheet aria-label="Close">×</button>
+  </div>
+  <p class="sheet-lead muted">PO number is assigned automatically.</p>
+</div>
+
+<form method="post" action="{% url 'stock:purchase_create' %}" class="sheet-form" hx-post="{% url 'stock:purchase_create' %}" hx-target="#stock-sheet-inner" hx-swap="innerHTML">
+  {% csrf_token %}
+  <section class="sheet-body form-stack">
+    {% if form_error %}<p class="field-error">{{ form_error }}</p>{% endif %}
+    <label class="field">
+      <span class="flabel">Supplier</span>
+      <select name="supplier_id" class="inp" required>
+        <option value="">Select supplier</option>
+        {% for s in suppliers %}
+          <option value="{{ s.id }}" {% if prefill_supplier_id == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="row2">
+      <label class="field">
+        <span class="flabel">Order date</span>
+        <input type="date" name="order_date" class="inp" value="{{ form_values.order_date|default:today|date:'Y-m-d' }}">
+      </label>
+      <label class="field">
+        <span class="flabel">Expected delivery</span>
+        <input type="date" name="expected_date" class="inp" value="{{ form_values.expected_date|default:'' }}">
+      </label>
+    </div>
+
+    <p class="flabel" style="margin-top:8px;">Line items</p>
+    <div id="stock-purchase-lines" class="stock-line-rows" data-next-index="1">
+      <div class="stock-line-row">
+        <label class="field">
+          <span class="visually-hidden">Item</span>
+          <select name="line_item_0" class="inp sm" required>
+            <option value="">Item</option>
+            {% for i in stock_items %}
+              <option value="{{ i.id }}" {% if prefill_item_id == i.id|stringformat:"s" %}selected{% endif %}>{{ i.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span class="visually-hidden">Qty</span>
+          <input name="line_qty_0" class="inp sm num-inp" type="number" step="0.01" min="0.01" placeholder="Qty" required>
+        </label>
+        <label class="field">
+          <span class="visually-hidden">Unit cost</span>
+          <input name="line_cost_0" class="inp sm num-inp" type="number" step="0.01" min="0" placeholder="Cost" required>
+        </label>
+        <span></span>
+        <button type="button" class="btn sm ghost" data-stock-remove-line aria-label="Remove line">×</button>
+      </div>
+    </div>
+    <button type="button" class="btn sm" data-stock-add-line>+ Add line</button>
+  </section>
+  <footer class="sheet-foot">
+    <button type="button" class="btn" data-close-stock-sheet>Cancel</button>
+    <span class="sp"></span>
+    <button type="submit" class="btn primary">Save purchase</button>
+  </footer>
+</form>
+
+<template id="stock-purchase-line-template">
+  <div class="stock-line-row">
+    <label class="field">
+      <select name="line_item___INDEX__" class="inp sm" required>
+        <option value="">Item</option>
+        {% for i in stock_items %}
+          <option value="{{ i.id }}">{{ i.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <input name="line_qty___INDEX__" class="inp sm num-inp" type="number" step="0.01" min="0.01" placeholder="Qty" required>
+    <input name="line_cost___INDEX__" class="inp sm num-inp" type="number" step="0.01" min="0" placeholder="Cost" required>
+    <span></span>
+    <button type="button" class="btn sm ghost" data-stock-remove-line aria-label="Remove line">×</button>
+  </div>
+</template>

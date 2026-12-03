@@ -31,7 +31,11 @@ NAV_ENTRIES = [
     {"id": "expenses", "label": "Expenses", "icon": "cash"},
     {"id": "pnl", "label": "Profit & loss", "icon": "pnl"},
     {"section": "Stores"},
-    {"id": "stock", "label": "Stock", "icon": "box"},
+    {"id": "stock-items", "label": "Items", "icon": "box", "url_name": "stock:items"},
+    {"id": "stock-purchases", "label": "Purchases", "icon": "cash", "url_name": "stock:purchases"},
+    {"id": "stock-suppliers", "label": "Suppliers", "icon": "user", "url_name": "stock:suppliers"},
+    {"id": "stock-amenities", "label": "Room amenities", "icon": "bed", "url_name": "stock:amenities"},
+    {"id": "stock-history", "label": "Stock history", "icon": "doc", "url_name": "stock:history"},
     {"section": "System"},
     {"id": "admin", "label": "Administration", "icon": "gear"},
 ]

@@ -1,0 +1,13 @@
+{% load bedlu_ui inventory_ui %}
+
+{% if active_tab == "items" %}
+  {% include "stock/_items_table.html" %}
+{% elif active_tab == "purchases" %}
+  {% include "stock/_purchases_table.html" %}
+{% elif active_tab == "suppliers" %}
+  {% include "stock/_suppliers_table.html" %}
+{% elif active_tab == "kit" %}
+  {% include "stock/_kit_table.html" %}
+{% elif active_tab == "history" %}
+  {% include "stock/_history_table.html" %}
+{% endif %}

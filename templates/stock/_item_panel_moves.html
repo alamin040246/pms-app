@@ -1,0 +1,14 @@
+{% if movements %}
+  <ul class="small" style="list-style:none;padding:0;margin:0;">
+    {% for m in movements %}
+      <li style="padding:8px 0;border-bottom:1px solid var(--border);">
+        <span class="chip {% if m.movement_type == 'receipt' %}ok{% elif m.movement_type == 'writeoff' %}attn{% else %}out{% endif %}">{{ m.get_movement_type_display }}</span>
+        <span class="strong">{% if m.quantity > 0 %}+{% endif %}{{ m.quantity|floatformat:0 }}</span>
+        <span class="muted">{{ m.at|date:"M d, H:i" }}</span>
+        {% if m.reason %}<div class="muted">{{ m.reason }}</div>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted small">No movements yet for this item.</p>
+{% endif %}

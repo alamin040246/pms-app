@@ -1,0 +1,49 @@
+{% load bedlu_ui inventory_ui stock_ui %}
+<div class="sheet-head">
+  <div class="sheet-top">
+    <span class="chip {% if owed > 0 %}attn{% else %}ok{% endif %}">{% if owed > 0 %}{{ owed|money_bdt }} unpaid{% else %}Paid up{% endif %}</span>
+    <span class="sp"></span>
+    <button type="button" class="btn sm icon ghost" data-close-stock-sheet aria-label="Close">×</button>
+  </div>
+  <h2 class="sheet-title" id="stock-sheet-title">{{ supplier.name }}</h2>
+</div>
+
+{% if can_buy %}
+<form method="post" action="{% url 'stock:supplier_update' supplier.id %}" class="sheet-body form-stack">
+  {% csrf_token %}
+  <input type="hidden" name="supplier_id" value="{{ supplier.id }}">
+  <label class="field">
+    <span class="flabel">Name</span>
+    <input name="name" class="inp" value="{{ supplier.name }}" required>
+  </label>
+  <div class="row2">
+    <label class="field">
+      <span class="flabel">Phone</span>
+      <input name="phone" class="inp" value="{{ supplier.phone }}">
+    </label>
+    <label class="field">
+      <span class="flabel">Email</span>
+      <input name="email" class="inp" type="email" value="{{ supplier.email }}">
+    </label>
+  </div>
+  <label class="field">
+    <span class="flabel">Address</span>
+    <textarea name="address" class="inp" rows="2">{{ supplier.address }}</textarea>
+  </label>
+  <button type="submit" class="btn sm">Save changes</button>
+</form>
+{% endif %}
+
+<div class="stock-sheet-tabs" role="tablist" style="margin-top:8px;">
+  <button type="button" class="on" aria-selected="true">Recent purchases</button>
+</div>
+
+<section class="sheet-body" style="padding-top:0;">
+  {% include "stock/_supplier_panel_purchases.html" %}
+</section>
+
+{% if can_buy %}
+<footer class="sheet-foot">
+  <button type="button" class="btn primary" hx-get="{% url 'stock:panel' %}?type=purchase&amp;new=1&amp;sup={{ supplier.id }}" hx-target="#stock-sheet-inner" hx-swap="innerHTML">Record purchase</button>
+</footer>
+{% endif %}

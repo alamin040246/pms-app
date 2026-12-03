@@ -1,0 +1,30 @@
+{% load bedlu_ui stock_ui %}
+<div class="sheet-head">
+  <div class="sheet-top">
+    <h2 class="sheet-title" id="stock-sheet-title">Receive · {{ purchase.number }}</h2>
+    <span class="sp"></span>
+    <button type="button" class="btn sm icon ghost" data-close-stock-sheet aria-label="Close">×</button>
+  </div>
+  <p class="sheet-lead muted">Enter quantities received now. Stock on hand updates immediately.</p>
+</div>
+
+<form method="post" action="{% url 'stock:purchase_receive' purchase.id %}" class="sheet-form">
+  {% csrf_token %}
+  <section class="sheet-body form-stack">
+    {% for line in purchase.lines.all %}
+      {% if line.qty_received < line.qty_ordered %}
+        <label class="field">
+          <span class="flabel">{{ line.stock_item.name }} ({{ line.qty_ordered|qty_still_due:line.qty_received|floatformat:0 }} left)</span>
+          <input type="number" name="recv_{{ line.id }}" class="inp num-inp" step="0.01" min="0" max="{{ line.qty_ordered|qty_still_due:line.qty_received }}">
+        </label>
+      {% endif %}
+    {% empty %}
+      <p class="muted">All lines received.</p>
+    {% endfor %}
+  </section>
+  <footer class="sheet-foot">
+    <button type="button" class="btn" data-close-stock-sheet>Cancel</button>
+    <span class="sp"></span>
+    <button type="submit" class="btn primary">Confirm receive</button>
+  </footer>
+</form>

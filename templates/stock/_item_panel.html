@@ -1,0 +1,48 @@
+{% load bedlu_ui inventory_ui stock_ui %}
+<div class="sheet-head">
+  <div class="sheet-top">
+    <span class="chip">{{ item.get_item_type_display }}</span>
+    <span class="sp"></span>
+    <button type="button" class="btn sm icon ghost" data-close-stock-sheet aria-label="Close">×</button>
+  </div>
+  <h2 class="sheet-title" id="stock-sheet-title">{{ item.name }}</h2>
+  <p class="sheet-lead muted">
+    {% if on_way %}
+      <span class="chip out">On order</span>
+    {% elif item.reorder_level and item.qty_on_hand <= item.reorder_level %}
+      <span class="chip attn">Low stock</span>
+    {% else %}
+      <span class="chip ok">In stock</span>
+    {% endif %}
+    · {{ item.qty_on_hand|floatformat:0 }} {{ item.unit }} on hand
+  </p>
+</div>
+
+<div class="stock-sheet-tabs" role="tablist">
+  <button type="button" role="tab" class="on" aria-selected="true"
+    hx-get="{% url 'stock:items' %}?id={{ item.id }}&amp;tab=moves&amp;partial=1"
+    hx-target="#stock-sheet-tab-body" hx-swap="innerHTML" hx-push-url="false">History</button>
+  <button type="button" role="tab" aria-selected="false"
+    hx-get="{% url 'stock:items' %}?id={{ item.id }}&amp;tab=pur&amp;partial=1"
+    hx-target="#stock-sheet-tab-body" hx-swap="innerHTML" hx-push-url="false">Purchases</button>
+</div>
+
+<section class="sheet-body" id="stock-sheet-tab-body">
+  {% include "stock/_item_panel_moves.html" %}
+</section>
+
+<dl class="stock-sheet-facts" style="padding:0 16px 12px;">
+  <div><dt>Minimum</dt><dd>{{ item.reorder_level|floatformat:0 }}{% if deficit %} · buy ~{{ deficit|floatformat:0 }}{% endif %}</dd></div>
+  <div><dt>Unit</dt><dd>{{ item.unit }}</dd></div>
+  {% if item.supplier %}<div><dt>Supplier</dt><dd>{{ item.supplier.name }}</dd></div>{% endif %}
+  {% if item.sell_price %}<div><dt>Selling price</dt><dd>{{ item.sell_price|money_bdt }}</dd></div>{% endif %}
+  {% if item.item_type == 'amenity' and item.checkin_qty %}<div><dt>Check-in</dt><dd>{{ item.checkin_qty }} {{ item.usage_per|rule_per_label }} · {{ item.usage_frequency|rule_when_label }}</dd></div>{% endif %}
+  {% if item.extra_price %}<div><dt>Extra item price</dt><dd>{{ item.extra_price|money_bdt }}</dd></div>{% endif %}
+  {% if last_line %}<div><dt>Last purchase cost</dt><dd>{{ last_line.unit_cost|money_bdt }} ({{ last_line.purchase.supplier.name }})</dd></div>{% endif %}
+</dl>
+
+{% if can_buy %}
+<footer class="sheet-foot">
+  <button type="button" class="btn primary" hx-get="{% url 'stock:panel' %}?type=purchase&amp;new=1&amp;item={{ item.id }}" hx-target="#stock-sheet-inner" hx-swap="innerHTML">Buy more</button>
+</footer>
+{% endif %}

@@ -8,6 +8,35 @@ class StockItemType(models.TextChoices):
     SUPPLY = 'supply', 'Supplies'
 
 
+class StockUnit(models.TextChoices):
+    PCS = 'pcs', 'pcs'
+    BOTTLE = 'bottle', 'bottle'
+    PACK = 'pack', 'pack'
+    SET = 'set', 'set'
+    ROLL = 'roll', 'roll'
+    KG = 'kg', 'kg'
+    GRAM = 'gram', 'gram'
+    LITRE = 'litre', 'litre'
+    ML = 'ml', 'ml'
+    BOX = 'box', 'box'
+    PAIR = 'pair', 'pair'
+    DOZEN = 'dozen', 'dozen'
+    BUNDLE = 'bundle', 'bundle'
+
+
+class UsagePer(models.TextChoices):
+    ROOM = 'room', 'Per room'
+    GUEST = 'guest', 'Per guest'
+
+
+class UsageFrequency(models.TextChoices):
+    STAY = 'stay', 'Per stay'
+    NIGHT = 'night', 'Each night'
+
+
+STOCK_UNIT_VALUES = {c.value for c in StockUnit}
+
+
 class Supplier(models.Model):
     property = models.ForeignKey(
         'properties.Property',
@@ -31,15 +60,31 @@ class StockItem(models.Model):
     )
     item_type = models.CharField(max_length=20, choices=StockItemType.choices)
     name = models.CharField(max_length=200)
-    unit = models.CharField(max_length=20, default='ea')
+    unit = models.CharField(
+        max_length=20,
+        choices=StockUnit.choices,
+        default=StockUnit.PCS,
+    )
     qty_on_hand = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     reorder_level = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=0,
+    )
+    supplier = models.ForeignKey(
+        Supplier,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='stock_items',
+    )
+    sell_price = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         null=True,
         blank=True,
     )
-    sell_price = models.DecimalField(
+    extra_price = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         null=True,
@@ -51,11 +96,69 @@ class StockItem(models.Model):
         null=True,
         blank=True,
     )
+    checkin_qty = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    usage_per = models.CharField(
+        max_length=10,
+        choices=UsagePer.choices,
+        blank=True,
+    )
+    usage_frequency = models.CharField(
+        max_length=10,
+        choices=UsageFrequency.choices,
+        blank=True,
+    )
     usage_rule = models.JSONField(
         null=True,
         blank=True,
         help_text='e.g. {"qty": 1, "per": "room", "when": "stay"}',
     )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def sync_usage_rule_from_checkin(self):
+        if (
+            self.checkin_qty is not None
+            and self.checkin_qty > 0
+            and self.usage_per
+            and self.usage_frequency
+        ):
+            self.usage_rule = {
+                "qty": float(self.checkin_qty),
+                "per": self.usage_per,
+                "when": self.usage_frequency,
+            }
+        else:
+            self.usage_rule = None
+
+    def sync_checkin_from_usage_rule(self):
+        rule = self.usage_rule
+        if rule and rule.get("qty", 0) > 0:
+            self.checkin_qty = rule["qty"]
+            per = rule.get("per", UsagePer.ROOM)
+            when = rule.get("when", UsageFrequency.STAY)
+            if per in dict(UsagePer.choices):
+                self.usage_per = per
+            if when in dict(UsageFrequency.choices):
+                self.usage_frequency = when
+        else:
+            self.checkin_qty = None
+            self.usage_per = ""
+            self.usage_frequency = ""
+
+    def save(self, *args, **kwargs):
+        if self.item_type == StockItemType.AMENITY:
+            self.sync_usage_rule_from_checkin()
+        elif self.usage_rule or self.checkin_qty:
+            self.usage_rule = None
+            self.checkin_qty = None
+            self.usage_per = ""
+            self.usage_frequency = ""
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name

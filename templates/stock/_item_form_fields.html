@@ -1,0 +1,78 @@
+{% load bedlu_ui %}
+<section class="sheet-body form-stack stock-item-form-fields">
+  {% if form_error %}<p class="field-error">{{ form_error }}</p>{% endif %}
+  <label class="field">
+    <span class="flabel">Item name <span class="req" aria-hidden="true">*</span></span>
+    <input name="name" class="inp" type="text" required placeholder="e.g. Bath towel" value="{% if form_values %}{{ form_values.name|default:'' }}{% elif item %}{{ item.name }}{% endif %}">
+  </label>
+  <label class="field">
+    <span class="flabel">Item type <span class="req" aria-hidden="true">*</span></span>
+    <select name="item_type" class="inp" required data-stock-item-type>
+      {% with sel_type=form_values.item_type|default:default_item_type %}
+      {% for value, label in item_types %}
+        <option value="{{ value }}" {% if form_values %}{% if form_values.item_type == value %}selected{% endif %}{% elif item %}{% if item.item_type == value %}selected{% endif %}{% elif sel_type == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+      {% endwith %}
+    </select>
+  </label>
+  <div class="row2">
+    <label class="field">
+      <span class="flabel">Unit <span class="req" aria-hidden="true">*</span></span>
+      <select name="unit" class="inp" required>
+        {% for value, label in stock_units %}
+          <option value="{{ value }}" {% if form_values %}{% if form_values.unit == value %}selected{% endif %}{% elif item %}{% if item.unit == value %}selected{% endif %}{% elif value == 'pcs' %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="flabel">Minimum stock <span class="req" aria-hidden="true">*</span></span>
+      <input name="reorder_level" class="inp num-inp" type="number" step="1" min="0" required value="{% if form_values %}{{ form_values.reorder_level|default:'0' }}{% elif item %}{{ item.reorder_level|floatformat:0 }}{% else %}0{% endif %}">
+    </label>
+  </div>
+  <label class="field">
+    <span class="flabel">Supplier</span>
+    <select name="supplier_id" class="inp">
+      <option value="">No supplier</option>
+      {% for sup in suppliers %}
+        <option value="{{ sup.id }}" {% if form_values %}{% if form_values.supplier_id == sup.id|stringformat:"s" %}selected{% endif %}{% elif item.supplier_id == sup.id %}selected{% endif %}>{{ sup.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="field" data-stock-show-sale>
+    <span class="flabel">Selling price <span class="req" data-stock-sale-required hidden aria-hidden="true">*</span></span>
+    <input name="sell_price" class="inp num-inp" type="number" step="0.01" min="0" value="{% if form_values %}{{ form_values.sell_price|default:'' }}{% elif item %}{{ item.sell_price|default:'' }}{% endif %}">
+  </label>
+  <fieldset class="stock-item-amenity-fields" data-stock-show-amenity hidden>
+    <legend class="flabel">Check-in usage</legend>
+    <div class="row2">
+      <label class="field">
+        <span class="flabel">Check-in quantity</span>
+        <input name="checkin_qty" class="inp num-inp" type="number" step="0.01" min="0" value="{% if form_values %}{{ form_values.checkin_qty|default:'' }}{% elif item %}{{ item.checkin_qty|default:'' }}{% endif %}">
+      </label>
+      <label class="field">
+        <span class="flabel">Extra item price</span>
+        <input name="extra_price" class="inp num-inp" type="number" step="0.01" min="0" value="{% if form_values %}{{ form_values.extra_price|default:'' }}{% elif item %}{{ item.extra_price|default:'' }}{% endif %}">
+      </label>
+    </div>
+    <div class="row2">
+      <label class="field">
+        <span class="flabel">Usage per <span class="req" data-stock-usage-required hidden aria-hidden="true">*</span></span>
+        <select name="usage_per" class="inp">
+          <option value="">—</option>
+          {% for value, label in usage_per_choices %}
+            <option value="{{ value }}" {% if form_values %}{% if form_values.usage_per == value %}selected{% endif %}{% elif item.usage_per == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="flabel">Usage frequency <span class="req" data-stock-usage-required hidden aria-hidden="true">*</span></span>
+        <select name="usage_frequency" class="inp">
+          <option value="">—</option>
+          {% for value, label in usage_frequency_choices %}
+            <option value="{{ value }}" {% if form_values %}{% if form_values.usage_frequency == value %}selected{% endif %}{% elif item.usage_frequency == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+  </fieldset>
+</section>

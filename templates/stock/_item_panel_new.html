@@ -1,0 +1,26 @@
+﻿{% load bedlu_ui %}
+<div class="sheet-head">
+  <div class="sheet-top">
+    <h2 class="sheet-title" id="stock-sheet-title">Add item</h2>
+    <span class="sp"></span>
+    <button type="button" class="btn sm icon ghost" data-close-stock-sheet aria-label="Close">×</button>
+  </div>
+  <p class="sheet-lead muted">Create a stock item for inventory tracking.</p>
+</div>
+
+<form
+  method="post"
+  action="{% url 'stock:item_create' %}"
+  class="sheet-form stock-item-form"
+  hx-post="{% url 'stock:item_create' %}"
+  hx-target="#stock-sheet-inner"
+  hx-swap="innerHTML"
+>
+  {% csrf_token %}
+  {% include "stock/_item_form_fields.html" %}
+  <footer class="sheet-foot">
+    <button type="button" class="btn" data-close-stock-sheet>Cancel</button>
+    <span class="sp"></span>
+    <button type="submit" class="btn primary">Save item</button>
+  </footer>
+</form>

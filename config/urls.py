@@ -27,6 +27,7 @@ urlpatterns = [
     path('reservations/', include('apps.reservations.urls')),
     path('maintenance/', include('apps.maintenance.urls')),
     path('guests/', include('apps.guests.urls')),
+    path('stock/', include('apps.stock.urls')),
 ]
 
 if settings.DEBUG:

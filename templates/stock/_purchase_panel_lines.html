@@ -1,0 +1,30 @@
+{% load inventory_ui stock_ui %}
+<div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th class="num">Ordered</th>
+        <th class="num">Received</th>
+        <th class="num">Cost</th>
+        <th class="num">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in purchase.lines.all %}
+        <tr>
+          <td>{{ line.stock_item.name }}</td>
+          <td class="num">{{ line.qty_ordered|floatformat:0 }}</td>
+          <td class="num">
+            {{ line.qty_received|floatformat:0 }}
+            {% if line.qty_received < line.qty_ordered %}
+              <div class="small muted">{{ line.qty_ordered|qty_still_due:line.qty_received|floatformat:0 }} due</div>
+            {% endif %}
+          </td>
+          <td class="num">{{ line.unit_cost|money_bdt }}</td>
+          <td class="num">{{ line.qty_ordered|multiply:line.unit_cost|money_bdt }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

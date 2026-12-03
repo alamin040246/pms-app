@@ -1,0 +1,98 @@
+{% load bedlu_ui inventory_ui stock_ui %}
+
+<div id="stock-kit-panel" class="{% if kit_edit %}stock-kit--edit{% endif %}">
+  <p class="stock-kit-hint">Quantities taken from stock when front desk completes check-in. Extending a stay adjusts night-based items.</p>
+
+  {% if can_buy %}<form method="post" action="{% url 'stock:kit_update' %}" id="kit-rules-form">{% csrf_token %}<input type="hidden" name="guests" value="{{ kit_guests }}"><input type="hidden" name="nights" value="{{ kit_nights }}">{% endif %}
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th scope="col">Amenity</th>
+            <th scope="col">Each check-in takes</th>
+            <th scope="col" class="num">On hand</th>
+            <th scope="col" class="num" aria-label="Actions"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in amenities %}
+            {% with rule=item.usage_rule %}
+            <tr
+              class="stock-row click{% if not kit_edit %} stock-row--nav{% endif %}"
+              {% if not kit_edit %}data-stock-open="{% url 'stock:items' %}?id={{ item.id }}" tabindex="0"{% endif %}
+            >
+              <td class="strong">{{ item.name }}</td>
+              <td>
+                {% if kit_edit %}
+                  <div class="row3" style="gap:6px;">
+                    <input type="number" step="0.01" min="0" name="rule_qty_{{ item.id }}" class="inp sm" value="{% if rule and rule.qty %}{{ rule.qty }}{% endif %}" placeholder="0">
+                    <select name="rule_per_{{ item.id }}" class="inp sm">
+                      <option value="room" {% if not rule or rule.per != 'guest' %}selected{% endif %}>Per room</option>
+                      <option value="guest" {% if rule and rule.per == 'guest' %}selected{% endif %}>Per guest</option>
+                    </select>
+                    <select name="rule_when_{{ item.id }}" class="inp sm">
+                      <option value="stay" {% if not rule or rule.when != 'night' %}selected{% endif %}>Once per stay</option>
+                      <option value="night" {% if rule and rule.when == 'night' %}selected{% endif %}>Each night</option>
+                    </select>
+                  </div>
+                {% elif rule and rule.qty %}
+                  <b>{{ rule.qty }}</b> {{ rule.per|rule_per_label }} · {{ rule.when|rule_when_label }}
+                {% else %}
+                  <span class="muted">Not given at check-in</span>
+                {% endif %}
+              </td>
+              <td class="num nowrap">{{ item.qty_on_hand|floatformat:0 }} {{ item.unit }}</td>
+              <td class="num">
+                {% if not kit_edit and can_buy %}
+                  <button type="button" class="btn sm ghost" hx-get="{% url 'stock:items' %}?id={{ item.id }}" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false" aria-label="View {{ item.name }}">
+                    {% bedlu_icon "more" %}
+                  </button>
+                {% endif %}
+              </td>
+            </tr>
+            {% endwith %}
+          {% empty %}
+            <tr>
+              <td colspan="4" class="muted">No amenity items. Add guest-amenity stock items first.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if can_buy %}<div id="kitSaveRow" class="btn-row" style="margin-top:12px;" hidden><button type="submit" class="btn sm primary">Save rules</button></div></form>{% endif %}
+
+  <section class="stock-kit-preview">
+    <h3>Preview</h3>
+    <p class="small muted">What one check-in takes</p>
+    <form method="get" action="{% url 'stock:amenities' %}" class="row2" style="margin-top:10px; align-items:center;">
+      <label class="field">
+        <span class="flabel">Guests</span>
+        <select name="guests" class="inp sm" onchange="this.form.submit()">
+          {% for v in "123456" %}
+            <option value="{{ v }}" {% if kit_guests|stringformat:"s" == v %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="flabel">Nights</span>
+        <select name="nights" class="inp sm" onchange="this.form.submit()">
+          {% for v in "1234567" %}
+            <option value="{{ v }}" {% if kit_nights|stringformat:"s" == v %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </form>
+    <p style="margin-top:10px;">
+      {% calculate_kit_take amenities kit_guests kit_nights as taken_items %}
+      {% if taken_items %}
+        {% for name, qty in taken_items %}
+          {% if not forloop.first %} · {% endif %}
+          <b>{{ qty|floatformat:0 }}</b> {{ name }}
+        {% endfor %}
+      {% else %}
+        <span class="muted">Nothing configured. Set quantities above.</span>
+      {% endif %}
+    </p>
+  </section>
+</div>

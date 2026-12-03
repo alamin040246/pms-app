@@ -1,0 +1,36 @@
+{% load bedlu_ui %}
+<div class="sheet-head">
+  <div class="sheet-top">
+    <h2 class="sheet-title" id="stock-sheet-title">Add supplier</h2>
+    <span class="sp"></span>
+    <button type="button" class="btn sm icon ghost" data-close-stock-sheet aria-label="Close">×</button>
+  </div>
+</div>
+
+<form method="post" action="{% url 'stock:supplier_create' %}" class="sheet-form" hx-post="{% url 'stock:supplier_create' %}" hx-target="#stock-sheet-inner" hx-swap="innerHTML">
+  {% csrf_token %}
+  <section class="sheet-body form-stack">
+    {% if form_error %}<p class="field-error">{{ form_error }}</p>{% endif %}
+    <label class="field">
+      <span class="flabel">Name</span>
+      <input name="name" class="inp" required value="{{ form_values.name|default:'' }}">
+    </label>
+    <label class="field">
+      <span class="flabel">Phone</span>
+      <input name="phone" class="inp" value="{{ form_values.phone|default:'' }}">
+    </label>
+    <label class="field">
+      <span class="flabel">Email</span>
+      <input name="email" class="inp" type="email" value="{{ form_values.email|default:'' }}">
+    </label>
+    <label class="field">
+      <span class="flabel">Address</span>
+      <textarea name="address" class="inp" rows="3">{{ form_values.address|default:'' }}</textarea>
+    </label>
+  </section>
+  <footer class="sheet-foot">
+    <button type="button" class="btn" data-close-stock-sheet>Cancel</button>
+    <span class="sp"></span>
+    <button type="submit" class="btn primary">Save supplier</button>
+  </footer>
+</form>

@@ -1,0 +1,124 @@
+{% extends "layouts/app_shell.html" %}
+{% load static bedlu_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+  <link rel="stylesheet" href="{% static 'stock/css/stock.css' %}?v=20260330">
+  <script src="{% static 'reservations/js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'inventory/js/sheets.js' %}" defer></script>
+  <script src="{% static 'stock/js/stock.js' %}?v=20260401" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="stock-page">
+    <form
+      class="toolbar stock-list-toolbar"
+      method="get"
+      id="stock-form"
+      action="{{ page_url }}"
+      hx-get="{{ page_url }}"
+      hx-target="#stockContent"
+      hx-swap="innerHTML"
+      hx-push-url="true"
+      hx-trigger="change from:select, submit"
+    >
+      {% if active_tab == "kit" %}
+        <input type="hidden" name="guests" value="{{ kit_guests }}">
+        <input type="hidden" name="nights" value="{{ kit_nights }}">
+      {% endif %}
+
+      {% if active_tab == "items" %}
+        <label class="field" style="margin:0;">
+          <span class="visually-hidden">Item type</span>
+          <select name="item_type" class="inp sm" aria-label="Item type">
+            <option value="">All types</option>
+            {% for value, label in item_types %}
+              <option value="{{ value }}" {% if item_type_filter == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      {% elif active_tab == "purchases" %}
+        <div class="seg" role="group" aria-label="Purchase status">
+          <a href="{% url 'stock:purchases' %}?purchase_status=all" class="{% if purchase_filter == 'all' %}on{% endif %}">All</a>
+          <a href="{% url 'stock:purchases' %}?purchase_status=receive" class="{% if purchase_filter == 'receive' %}on{% endif %}">To receive</a>
+          <a href="{% url 'stock:purchases' %}?purchase_status=unpaid" class="{% if purchase_filter == 'unpaid' %}on{% endif %}">Unpaid</a>
+        </div>
+      {% elif active_tab == "history" %}
+        <div class="seg" role="group" aria-label="Period">
+          <a href="{% url 'stock:history' %}?days=7" class="{% if history_days == '7' %}on{% endif %}">7 days</a>
+          <a href="{% url 'stock:history' %}?days=30" class="{% if history_days == '30' %}on{% endif %}">30 days</a>
+          <a href="{% url 'stock:history' %}?days=all" class="{% if history_days == 'all' %}on{% endif %}">All</a>
+        </div>
+        <select name="movement_type" class="inp sm" aria-label="Movement type">
+          <option value="">All movements</option>
+          {% for value, label in movement_types %}
+            <option value="{{ value }}" {% if history_type == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <select name="history_item" class="inp sm" aria-label="Item">
+          <option value="">All items</option>
+          {% for item in stock_items %}
+            <option value="{{ item.id }}" {% if history_item == item.id|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      {% endif %}
+
+      <span class="sp"></span>
+
+      {% if active_tab != "kit" %}
+        <label class="stock-search">
+          <span class="visually-hidden">Search</span>
+          {% bedlu_icon "search" %}
+          <input
+            type="search"
+            class="inp"
+            name="q"
+            value="{{ search_filter }}"
+            placeholder="{% if active_tab == 'purchases' %}PO or supplier{% elif active_tab == 'history' %}Item or reference{% else %}Search{% endif %}"
+            autocomplete="off"
+            hx-get="{{ page_url }}"
+            hx-target="#stockContent"
+            hx-swap="innerHTML"
+            hx-push-url="true"
+            hx-trigger="input changed delay:300ms, search"
+            hx-include="#stock-form"
+          >
+        </label>
+      {% endif %}
+
+      {% if active_tab == "items" and can_buy %}
+        <button type="button" class="btn sm" hx-get="{% url 'stock:items' %}?mode=count" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false">Count stock</button>
+        <button type="button" class="btn sm primary" hx-get="{% url 'stock:items' %}?new=1" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false">+ Add item</button>
+      {% elif active_tab == "purchases" and can_buy %}
+        <button type="button" class="btn sm primary" hx-get="{% url 'stock:panel' %}?type=purchase&amp;new=1" hx-target="#stock-sheet-inner" hx-swap="innerHTML">+ Record purchase</button>
+      {% elif active_tab == "suppliers" and can_buy %}
+        <button type="button" class="btn sm primary" hx-get="{% url 'stock:panel' %}?type=supplier&amp;new=1" hx-target="#stock-sheet-inner" hx-swap="innerHTML">+ Add supplier</button>
+      {% elif active_tab == "kit" and can_buy %}
+        <button type="button" class="btn sm" id="kitEditBtn">Edit rules</button>
+        <button type="button" class="btn sm" hx-get="{% url 'stock:items' %}?new=1&amp;item_type=amenity" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false">+ Add amenity</button>
+      {% endif %}
+    </form>
+
+    <div id="stockContent" class="stock-panel-wrap">
+      {% include "stock/_tab_content.html" %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block app_overlays %}
+  <button type="button" id="stock-sheet-scrim" class="sheet-scrim" hidden data-close-stock-sheet aria-label="Close panel"></button>
+  <aside
+    id="stock-sheet"
+    class="sheet stock-detail-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="stock-sheet-title"
+    aria-hidden="true"
+    data-sheet
+    data-scrim="stock-sheet-scrim"
+    data-open-selector="[data-open-stock-sheet]"
+    data-close-selector="[data-close-stock-sheet]"
+  >
+    <div id="stock-sheet-inner"></div>
+  </aside>
+{% endblock %}

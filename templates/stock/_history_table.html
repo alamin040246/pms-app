@@ -1,0 +1,50 @@
+{% load bedlu_ui inventory_ui stock_ui %}
+
+<div class="stock-meta">
+  <span class="small muted">{{ movements|length }} movement{{ movements|length|pluralize }}{% if movements|length >= 100 %} (latest 100){% endif %}</span>
+</div>
+
+{% if movements %}
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Type</th>
+          <th scope="col">Item</th>
+          <th scope="col">Details</th>
+          <th scope="col">Reference</th>
+          <th scope="col">By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for movement in movements %}
+          <tr>
+            <td class="nowrap small">{{ movement.at|date:"M d, Y" }} · {{ movement.at|date:"H:i" }}</td>
+            <td>
+              <span class="chip {% if movement.movement_type == 'receipt' %}ok{% elif movement.movement_type == 'writeoff' %}attn{% else %}out{% endif %}">
+                {{ movement.get_movement_type_display }}
+              </span>
+            </td>
+            <td>
+              {% if movement.quantity > 0 %}+{% else %}−{% endif %}{{ movement.quantity|floatformat:0 }} {{ movement.stock_item.unit }}
+              <div class="small muted">{{ movement.stock_item.name }}</div>
+            </td>
+            <td>{{ movement.reason|default:"—" }}</td>
+            <td class="mono small">
+              {% if movement.reference_type %}{{ movement.reference_type }} {% endif %}{{ movement.reference_id|default:"—" }}
+            </td>
+            <td class="nowrap small">
+              {% if movement.by %}{{ movement.by.get_full_name|default:movement.by.email }}{% else %}System{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <p class="empty-title">Nothing in this range</p>
+    <p class="small muted">Try a longer period or clear filters.</p>
+  </div>
+{% endif %}
