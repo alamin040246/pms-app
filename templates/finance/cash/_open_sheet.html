@@ -1,0 +1,23 @@
+{% load inventory_ui %}
+<div class="sheet-head">
+  <div class="sheet-top">
+    <h2 class="sheet-title" id="cash-sheet-title">Open the front desk drawer</h2>
+    <span class="sp"></span>
+    <button type="button" class="btn icon ghost" data-close-cash-sheet aria-label="Close">×</button>
+  </div>
+  <p class="sheet-lead small muted">Count the cash in the drawer before you start. It becomes this shift's opening float.</p>
+</div>
+<form method="post" action="{{ shift_open_url }}" class="sheet-form">
+  {% csrf_token %}
+  <div class="sheet-body form-stack">
+    <div class="field">
+      <label for="coF">Opening float (৳)</label>
+      <input id="coF" class="inp num-inp" type="number" name="opening_float" min="0" step="10" value="{{ default_float|floatformat:0 }}" required>
+    </div>
+  </div>
+  <footer class="sheet-foot">
+    <button type="button" class="btn" data-close-cash-sheet>Cancel</button>
+    <span class="sp"></span>
+    <button type="submit" class="btn primary">Open shift</button>
+  </footer>
+</form>

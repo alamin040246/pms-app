@@ -1,0 +1,55 @@
+{% load inventory_ui %}
+{% if not open_shift %}
+  <div class="tbl-wrap">
+    <div class="empty-state">
+      <p class="empty-title">The drawer is closed</p>
+      <p class="small muted">Count the cash in the drawer, then open a shift to take cash again.</p>
+      <p><a href="{% url 'finance:cash' %}?sheet=open" class="btn primary">Open shift</a></p>
+    </div>
+  </div>
+{% else %}
+  <section class="card cash-head">
+    <div class="card-h">
+      <h3>Front desk drawer · {{ open_shift.user.display_name|default:open_shift.user.email }}</h3>
+      <span class="small muted">{{ open_shift.number }} · open since {{ open_shift.opened_at|date:"j M Y" }} {{ open_shift.opened_at|time:"H:i" }}</span>
+    </div>
+    <div class="row4 cash-tiles">
+      <div class="tile">
+        <span class="lbl">Opening float</span>
+        <span class="v">{{ open_shift.opening_float|money_bdt }}</span>
+        <span class="var">counted at {{ open_shift.opened_at|time:"H:i" }}</span>
+      </div>
+      <div class="tile">
+        <span class="lbl">Cash in</span>
+        <span class="v">{{ totals.cash_in|money_bdt }}</span>
+        <span class="var">{{ totals.n_in }} payment{{ totals.n_in|pluralize }}</span>
+      </div>
+      <div class="tile">
+        <span class="lbl">Cash out</span>
+        <span class="v">{{ totals.cash_out|money_bdt }}</span>
+        <span class="var">{% if totals.n_out %}{{ totals.n_out }} payment{{ totals.n_out|pluralize }} and drops{% else %}nothing paid out{% endif %}</span>
+      </div>
+      <div class="tile">
+        <span class="lbl">In the drawer now</span>
+        {% if show_expected %}
+          <span class="v">{{ totals.expected|money_bdt }}</span>
+          <span class="var">what the count should find</span>
+        {% else %}
+          <span class="v muted">Counted at close</span>
+          <span class="var">The expected amount shows after your count.</span>
+        {% endif %}
+      </div>
+    </div>
+    {% if other_payments %}
+      <p class="small muted mt">
+        Not in the drawer:
+        {% for method, data in other_payments.items %}
+          {{ method }} {{ data.amt|money_bdt }} from {{ data.n }} payment{{ data.n|pluralize }}{% if not forloop.last %} · {% endif %}
+        {% endfor %}.
+        Check these against each provider's statement.
+      </p>
+    {% endif %}
+  </section>
+  <div class="lbl mt">Cash in and out this shift</div>
+  {% include "finance/cash/_events_table.html" %}
+{% endif %}

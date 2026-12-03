@@ -1,0 +1,55 @@
+{% load inventory_ui %}
+<div class="sheet-head">
+  <div class="sheet-top">
+    <span class="mono small strong">{{ shift.number }}</span>
+    <span class="sp"></span>
+    <button type="button" class="btn icon ghost" data-close-cash-sheet aria-label="Close">×</button>
+  </div>
+  <h2 class="sheet-title" id="cash-sheet-title">{{ shift.user.display_name|default:shift.user.email }}'s shift</h2>
+  {% if shift.status == 'open' %}
+    <span class="chip ok">Open</span>
+  {% elif shift.variance %}
+    <span class="chip attn">{% if shift.variance < 0 %}Short{% else %}Over{% endif %}</span>
+  {% else %}
+    <span class="chip out">Matched</span>
+  {% endif %}
+</div>
+<div class="sheet-body">
+  <dl class="p-facts">
+    <div><dt>From → to</dt><dd>{{ shift.opened_at|date:"j M Y H:i" }} → {% if shift.closed_at %}{{ shift.closed_at|date:"j M Y H:i" }}{% else %}open now{% endif %}</dd></div>
+    <div><dt>Opening float</dt><dd>{{ shift.opening_float|money_bdt }}</dd></div>
+    <div><dt>Cash in</dt><dd>{{ totals.cash_in|money_bdt }} · {{ totals.n_in }} payment{{ totals.n_in|pluralize }}</dd></div>
+    <div><dt>Cash out</dt><dd>{{ totals.cash_out|money_bdt }}</dd></div>
+    {% if shift.status == 'closed' %}
+      {% if show_expected %}<div><dt>Expected</dt><dd>{{ shift.expected_cash|money_bdt }}</dd></div>{% endif %}
+      <div><dt>Counted</dt><dd>{{ shift.counted_cash|money_bdt }}</dd></div>
+      <div><dt>Count</dt><dd>{% if shift.variance %}<span class="attn">{{ shift.variance|money_bdt_abs }} {% if shift.variance < 0 %}short{% else %}over{% endif %}</span>{% if shift.variance_reason %}<div class="small muted">“{{ shift.variance_reason }}”</div>{% endif %}{% else %}Matched{% endif %}</dd></div>
+      <div><dt>Handed to</dt><dd>{% if shift.handed_to %}{{ shift.handed_to }}{% else %}Nobody · drawer closed{% endif %}</dd></div>
+    {% endif %}
+  </dl>
+  <div class="lbl mt">Cash in and out</div>
+  {% if totals.events %}
+    <div class="tbl-wrap flat mt">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>What</th>
+            <th class="num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in totals.events %}
+            <tr>
+              <td class="nowrap">{{ e.at|time:"H:i" }}</td>
+              <td>{{ e.label }}{% if e.actor %}<div class="small muted">{{ e.actor }}</div>{% endif %}</td>
+              <td class="num {% if e.amount < 0 %}muted{% endif %}">{% if e.amount < 0 %}−{% else %}{% endif %}{% if e.amount >= 0 %}{{ e.amount|money_bdt }}{% else %}{{ e.amount|money_bdt_abs }}{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted mt">No cash moved in this shift.</p>
+  {% endif %}
+</div>

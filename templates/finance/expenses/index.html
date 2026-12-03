@@ -1,0 +1,166 @@
+{% extends "layouts/app_shell.html" %}
+{% load static bedlu_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+  <link rel="stylesheet" href="{% static 'finance/css/expenses.css' %}?v=20261203f">
+  <script src="{% static 'reservations/js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'inventory/js/sheets.js' %}" defer></script>
+  <script src="{% static 'finance/js/expenses.js' %}?v=20261203f" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="expenses-page" data-expense-panel-url="{{ panel_url }}">
+    <form
+      class="toolbar expenses-toolbar"
+      method="get"
+      id="exp-form"
+      action="{{ page_url }}"
+      hx-get="{{ page_url }}"
+      hx-target="#expContent"
+      hx-swap="innerHTML"
+      hx-push-url="true"
+      hx-trigger="change from:select, submit"
+    >
+      <input type="hidden" name="tab" value="{{ tab }}" id="exp-tab-input">
+
+      {% if tab == "list" %}
+        <div class="seg" role="group" aria-label="Payment">
+          <a
+            href="{% url 'finance:expenses' %}?tab=list&amp;pay=all{% if category %}&amp;category={{ category }}{% endif %}&amp;period={{ period_key }}&amp;q={{ search|urlencode }}"
+            class="{% if pay_filter == 'all' %}on{% endif %}"
+          >All</a>
+          <a
+            href="{% url 'finance:expenses' %}?tab=list&amp;pay=unpaid{% if category %}&amp;category={{ category }}{% endif %}&amp;period={{ period_key }}&amp;q={{ search|urlencode }}"
+            class="{% if pay_filter == 'unpaid' %}on{% endif %}"
+          >Unpaid{% if unpaid_count %} <span class="cnt">{{ unpaid_count }}</span>{% endif %}</a>
+        </div>
+
+        <details class="pop exp-filter">
+          <summary class="btn sm">{% bedlu_icon "filter" %} Filter</summary>
+          <div class="pop-body form-stack">
+            <div class="field">
+              <label for="exCat">Category</label>
+              <select name="category" id="exCat" class="inp sm">
+                <option value="">All categories</option>
+                {% for value, label in categories %}
+                  <option value="{{ value }}" {% if category == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="exPeriod">Period</label>
+              <select name="period" id="exPeriod" class="inp sm">
+                <option value="all" {% if period_key == 'all' %}selected{% endif %}>All dates</option>
+                <option value="week" {% if period_key == 'week' %}selected{% endif %}>This week</option>
+                <option value="month" {% if period_key == 'month' %}selected{% endif %}>This month</option>
+                <option value="last" {% if period_key == 'last' %}selected{% endif %}>Last month</option>
+                <option value="custom" {% if period_key == 'custom' %}selected{% endif %}>Custom…</option>
+              </select>
+            </div>
+            {% if period_key == 'custom' %}
+              <div class="row2">
+                <input type="date" name="from" class="inp sm" value="{{ custom_from|date:'Y-m-d' }}" aria-label="From">
+                <input type="date" name="to" class="inp sm" value="{{ custom_to|date:'Y-m-d' }}" aria-label="To">
+              </div>
+            {% endif %}
+          </div>
+        </details>
+      {% else %}
+        <select name="sp" class="inp sm" aria-label="Summary period">
+          <option value="week" {% if summary_period == 'week' %}selected{% endif %}>This week</option>
+          <option value="month" {% if summary_period == 'month' %}selected{% endif %}>This month</option>
+          <option value="last" {% if summary_period == 'last' %}selected{% endif %}>Last month</option>
+          <option value="custom" {% if summary_period == 'custom' %}selected{% endif %}>Custom…</option>
+        </select>
+        {% if summary_period == 'custom' %}
+          <input type="date" name="from" class="inp sm" value="{{ custom_from|date:'Y-m-d' }}" aria-label="From">
+          <input type="date" name="to" class="inp sm" value="{{ custom_to|date:'Y-m-d' }}" aria-label="To">
+        {% endif %}
+      {% endif %}
+
+      <span class="sp"></span>
+
+      <div class="seg" role="tablist">
+        <a
+          href="{% url 'finance:expenses' %}?tab=list"
+          class="{% if tab == 'list' %}on{% endif %}"
+          role="tab"
+          aria-selected="{% if tab == 'list' %}true{% else %}false{% endif %}"
+        >Expenses</a>
+        <a
+          href="{% url 'finance:expenses' %}?tab=summary&amp;sp={{ summary_period|default:'month' }}"
+          class="{% if tab == 'summary' %}on{% endif %}"
+          role="tab"
+          aria-selected="{% if tab == 'summary' %}true{% else %}false{% endif %}"
+        >Summary</a>
+      </div>
+
+      {% if tab == 'list' %}
+        <label class="exp-search">
+          <span class="visually-hidden">Search expenses</span>
+          {% bedlu_icon "search" %}
+          <input
+            type="search"
+            class="inp"
+            name="q"
+            value="{{ search }}"
+            placeholder="What for, paid to, EXP or MNT number"
+            autocomplete="off"
+            hx-get="{{ page_url }}"
+            hx-target="#expContent"
+            hx-swap="innerHTML"
+            hx-push-url="true"
+            hx-trigger="input changed delay:300ms, search"
+            hx-include="#exp-form"
+          >
+        </label>
+      {% endif %}
+
+      {% if can_spend and tab == 'list' %}
+        <button
+          type="button"
+          class="btn primary big"
+          data-open-expense-sheet
+          hx-get="{% url 'finance:expense_panel' %}?new=1"
+          hx-target="#expense-sheet-inner"
+          hx-swap="innerHTML"
+          hx-push-url="false"
+        >+ Record expense</button>
+      {% endif %}
+    </form>
+
+    <div id="expContent" class="exp-content">
+      {% if tab == 'summary' %}
+        {% include "finance/expenses/_summary.html" %}
+      {% else %}
+        {% include "finance/expenses/_tab_body.html" %}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block app_overlays %}
+  <button
+    type="button"
+    id="expense-sheet-scrim"
+    class="sheet-scrim"
+    hidden
+    data-close-expense-sheet
+    aria-label="Close panel"
+  ></button>
+  <aside
+    id="expense-sheet"
+    class="sheet expense-detail-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="expense-sheet-title"
+    aria-hidden="true"
+    data-sheet
+    data-scrim="expense-sheet-scrim"
+    data-open-selector="[data-open-expense-sheet]"
+    data-close-selector="[data-close-expense-sheet]"
+  >
+    <div id="expense-sheet-inner"></div>
+  </aside>
+{% endblock %}

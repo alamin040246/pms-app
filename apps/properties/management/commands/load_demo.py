@@ -8,6 +8,7 @@ from apps.accounts.models import BuiltinRole, PropertyMembership, User
 from apps.guests.models import Guest
 from apps.inventory.models import Floor, HousekeepingState, Room, RoomType
 from apps.properties.models import Property, PropertySettings
+from apps.finance.models import Expense, ExpenseCategory, ExpenseHistory
 from apps.reservations.models import (
     BookingSource,
     Folio,
@@ -35,6 +36,74 @@ ROOM_TYPES = [
 
 class Command(BaseCommand):
     help = 'Seed Hotel Shapla demo property (subset from bedlu.html prototype).'
+
+    def _seed_sample_expenses(self, prop, admin_user):
+        today = timezone.localdate()
+        samples = [
+            (
+                'EXP-001',
+                ExpenseCategory.UTIL,
+                today - timedelta(days=12),
+                'DESCO electricity · September',
+                Decimal('12400'),
+                'DESCO',
+                True,
+                'cash',
+                '',
+            ),
+            (
+                'EXP-002',
+                ExpenseCategory.STAFF,
+                today - timedelta(days=5),
+                'Overtime · Eid rush',
+                Decimal('3500'),
+                'Staff payroll',
+                False,
+                '',
+                '',
+            ),
+        ]
+        actor = admin_user.display_name or admin_user.email
+        for (
+            number,
+            category,
+            expense_date,
+            description,
+            amount,
+            payee,
+            is_paid,
+            pay_method,
+            pay_txn,
+        ) in samples:
+            if Expense.objects.filter(property=prop, number=number).exists():
+                continue
+            exp = Expense.objects.create(
+                property=prop,
+                number=number,
+                category=category,
+                date=expense_date,
+                description=description,
+                amount=amount,
+                payee=payee,
+                is_paid=is_paid,
+                paid_at=timezone.now() if is_paid else None,
+                pay_method=pay_method if is_paid else '',
+                pay_transaction_id=pay_txn,
+                due_date=None if is_paid else today + timedelta(days=10),
+            )
+            ExpenseHistory.objects.create(
+                expense=exp,
+                at=timezone.now(),
+                actor=actor,
+                text='Recorded',
+            )
+            if is_paid:
+                ExpenseHistory.objects.create(
+                    expense=exp,
+                    at=timezone.now(),
+                    actor=actor,
+                    text=f'Paid {amount} · Cash',
+                )
 
     def _seed_sample_reservations(self, prop, admin_user):
         today = timezone.localdate()
@@ -170,6 +239,7 @@ class Command(BaseCommand):
             admin_user.save()
 
         self._seed_sample_reservations(prop, admin_user)
+        self._seed_sample_expenses(prop, admin_user)
 
         PropertyMembership.objects.get_or_create(
             property=prop,

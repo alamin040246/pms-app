@@ -1,0 +1,56 @@
+{% load inventory_ui %}
+<div class="sheet-panel-stack">
+<header class="sheet-head sheet-head--compact">
+  <div class="sheet-top">
+    <h2 class="sheet-title" id="ticket-detail-title"><span class="mono">{{ ticket.number }}</span></h2>
+    <span class="chip sm {% if ticket.is_open %}is-open{% else %}is-closed{% endif %}">{% if ticket.is_open %}Open{% else %}Closed{% endif %}</span>
+    <span class="sp"></span>
+    <button type="button" class="btn sm icon ghost" data-close-ticket-detail aria-label="Close">×</button>
+  </div>
+  <p class="sheet-lead">{{ ticket.item }} · {{ ticket_where }}</p>
+</header>
+
+<section class="sheet-body">
+  <dl class="p-facts exp-facts">
+    <div>
+      <dt>Priority</dt>
+      <dd>{{ ticket.get_priority_display }}</dd>
+    </div>
+    <div>
+      <dt>Reported</dt>
+      <dd>{{ ticket.reported_at|date:"j M Y H:i" }}</dd>
+    </div>
+    {% if not ticket.is_open %}
+      <div>
+        <dt>Closed</dt>
+        <dd>{{ ticket.closed_at|date:"j M Y H:i" }}</dd>
+      </div>
+      <div>
+        <dt>Repair cost</dt>
+        <dd>{{ repair_cost|money_bdt }}</dd>
+      </div>
+    {% endif %}
+    {% if ticket.note %}
+      <div>
+        <dt>Note</dt>
+        <dd>{{ ticket.note }}</dd>
+      </div>
+    {% endif %}
+  </dl>
+</section>
+
+<footer class="sheet-foot">
+  {% if can_fix and ticket.is_open %}
+    <span class="sp"></span>
+    <button
+      type="button"
+      class="btn primary big"
+      data-open-ticket-detail
+      hx-get="{% url 'maintenance:ticket_panel' %}?id={{ ticket.id }}&amp;action=close"
+      hx-target="#ticket-detail-inner"
+      hx-swap="innerHTML"
+    >Mark fixed</button>
+  {% endif %}
+  <button type="button" class="btn" data-close-ticket-detail>Close</button>
+</footer>
+</div>

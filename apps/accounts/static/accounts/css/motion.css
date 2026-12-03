@@ -148,6 +148,26 @@ body.sheet-open .nav {
   transform: none;
 }
 
+/* HTMX / partial content injected into .sheet — must flex so .sheet-body scrolls */
+.sheet > [id$="-inner"],
+.sheet > [id$="-sheet-inner"] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.sheet > [id$="-inner"] form,
+.sheet > [id$="-sheet-inner"] form,
+.sheet-panel-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .sheet-form {
   display: flex;
   flex-direction: column;
@@ -160,6 +180,33 @@ body.sheet-open .nav {
   padding: 18px 22px;
   border-bottom: 1px solid var(--border);
   background: color-mix(in srgb, var(--muted) 35%, var(--background));
+}
+
+.sheet-head--compact {
+  padding: 10px 16px 8px;
+  background: var(--background);
+}
+
+.sheet-head--compact .sheet-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.sheet-head--compact .sheet-lead {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--muted-foreground);
+}
+
+.sheet-head--compact .sheet-top {
+  gap: 6px;
+}
+
+.sheet-head--compact .sheet-top + .sheet-lead {
+  margin-top: 2px;
 }
 
 .sheet-top {

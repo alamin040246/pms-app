@@ -1,0 +1,6 @@
+{% load inventory_ui %}
+{% if expenses %}
+  <div class="list-meta small muted exp-list-meta">
+    <span>{{ expenses|length }} expense{{ expenses|length|pluralize }} · {{ total_amt|money_bdt }}{% if owed and pay_filter != 'unpaid' %} · <span class="attn">{{ owed|money_bdt }} unpaid</span>{% endif %}</span>
+  </div>
+{% endif %}

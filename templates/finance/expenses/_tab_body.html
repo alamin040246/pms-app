@@ -1,0 +1,77 @@
+{% load inventory_ui finance_ui %}
+{% include "finance/expenses/_list_meta.html" %}
+<div class="tbl-wrap">
+  {% if expenses %}
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Expense</th>
+          <th>Date</th>
+          <th>What for</th>
+          <th>Paid to</th>
+          <th class="num">Amount</th>
+          <th>Payment</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for exp in expenses %}
+          <tr
+            class="click exp-row"
+            tabindex="0"
+            data-open-expense-sheet
+            data-expense-id="{{ exp.id }}"
+            hx-get="{% url 'finance:expense_panel' %}?id={{ exp.id }}"
+            hx-target="#expense-sheet-inner"
+            hx-swap="innerHTML"
+            hx-push-url="false"
+          >
+            <td class="mono small strong nowrap">
+              {{ exp.number }}
+              {% if exp.attachment %}<span class="muted" title="Receipt attached">📎</span>{% endif %}
+            </td>
+            <td class="nowrap">{{ exp.date|date:"j M Y" }}</td>
+            <td>
+              {{ exp.description }}
+              <div class="small muted">
+                {{ exp.category|expense_category_label }}
+                {% if exp.ticket_id %} · {{ exp.ticket.number }}{% endif %}
+              </div>
+            </td>
+            <td>{{ exp.payee|default:"—" }}</td>
+            <td class="num nowrap">{{ exp.amount|money_bdt }}</td>
+            <td class="{% if exp|expense_payment_attn %}attn{% endif %}">
+              {% expense_payment_status exp %}
+            </td>
+            <td class="num">
+              {% if can_spend and not exp.is_paid %}
+                <button
+                  type="button"
+                  class="btn sm"
+                  data-open-expense-sheet
+                  hx-get="{% url 'finance:expense_panel' %}?id={{ exp.id }}&amp;action=pay"
+                  hx-target="#expense-sheet-inner"
+                  hx-swap="innerHTML"
+                  hx-push-url="false"
+                  onclick="event.stopPropagation()"
+                >Pay</button>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">
+      {% if search or category or period_key != 'all' %}
+        <p class="empty-title">No expenses match</p>
+        <p class="small muted">Try another word or widen the filters.</p>
+      {% elif pay_filter == 'unpaid' %}
+        <p class="empty-title">Everything is paid</p>
+      {% else %}
+        <p class="empty-title">No expenses yet</p>
+        <p class="small muted">Record bills and other money paid out that is not stock.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>

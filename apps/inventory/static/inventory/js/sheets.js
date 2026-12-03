@@ -60,12 +60,22 @@
       }
     }
 
-    document.querySelectorAll(openSelector).forEach(function (btn) {
-      btn.addEventListener("click", openSheet);
+    document.body.addEventListener("click", function (e) {
+      if (openSelector && e.target.closest(openSelector)) {
+        const opener = e.target.closest(openSelector);
+        if (opener && !sheet.contains(opener)) {
+          openSheet();
+        }
+      }
     });
 
-    document.querySelectorAll(closeSelector).forEach(function (el) {
-      el.addEventListener("click", closeSheet);
+    document.body.addEventListener("click", function (e) {
+      if (!closeSelector) return;
+      const closer = e.target.closest(closeSelector);
+      if (!closer) return;
+      if (closer === scrim || sheet.contains(closer)) {
+        closeSheet();
+      }
     });
 
     if (scrim) {
@@ -81,6 +91,13 @@
   }
 
   document.querySelectorAll(".sheet[data-sheet]").forEach(bindSheet);
+
+  window.bedluOpenSheet = function (sheetId) {
+    const sheet = document.getElementById(sheetId);
+    if (sheet && typeof sheet._openSheet === "function") {
+      sheet._openSheet();
+    }
+  };
 
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;

@@ -1,0 +1,132 @@
+{% load bedlu_ui inventory_ui finance_ui %}
+<div class="sheet-panel-stack">
+<header class="sheet-head sheet-head--compact">
+  <div class="sheet-top">
+    <h2 class="sheet-title" id="expense-sheet-title"><span class="mono">{{ expense.number }}</span></h2>
+    <span class="chip sm {% if not expense.is_paid %}attn{% endif %}">{% if expense.is_paid %}Paid{% else %}Unpaid{% endif %}</span>
+    <span class="sp"></span>
+    <button type="button" class="btn sm icon ghost" data-close-expense-sheet aria-label="Close">×</button>
+  </div>
+  <p class="sheet-lead">{{ expense.description }}</p>
+</header>
+
+<nav class="sheet-tabs" aria-label="Expense sections">
+  <a
+    href="#"
+    class="{% if sub_tab == 'detail' %}on{% endif %}"
+    hx-get="{% url 'finance:expense_panel' %}?id={{ expense.id }}&amp;tab=detail"
+    hx-target="#expense-sheet-inner"
+    hx-swap="innerHTML"
+    hx-push-url="false"
+  >Details</a>
+  <a
+    href="#"
+    class="{% if sub_tab == 'rcpt' %}on{% endif %}"
+    hx-get="{% url 'finance:expense_panel' %}?id={{ expense.id }}&amp;tab=rcpt"
+    hx-target="#expense-sheet-inner"
+    hx-swap="innerHTML"
+    hx-push-url="false"
+  >Receipt</a>
+  <a
+    href="#"
+    class="{% if sub_tab == 'hist' %}on{% endif %}"
+    hx-get="{% url 'finance:expense_panel' %}?id={{ expense.id }}&amp;tab=hist"
+    hx-target="#expense-sheet-inner"
+    hx-swap="innerHTML"
+    hx-push-url="false"
+  >History</a>
+</nav>
+
+<section class="sheet-body">
+  {% if sub_tab == 'hist' %}
+    <ol class="timeline">
+      {% for h in expense.history.all %}
+        <li>
+          <span class="small muted">{{ h.at|date:"j M Y H:i" }} · {{ h.actor }}</span>
+          <div>{{ h.text }}</div>
+        </li>
+      {% empty %}
+        <p class="small muted">No history yet.</p>
+      {% endfor %}
+    </ol>
+  {% elif sub_tab == 'rcpt' %}
+    {% if expense.attachment %}
+      <div class="doc">
+        <a href="{{ expense.attachment.url }}" target="_blank" rel="noopener noreferrer" class="btn sm">View receipt</a>
+      </div>
+    {% else %}
+      <p class="small muted">No receipt attached.</p>
+    {% endif %}
+  {% else %}
+    <dl class="p-facts exp-facts">
+      <div>
+        <dt>Amount</dt>
+        <dd>{{ expense.amount|money_bdt }}</dd>
+      </div>
+      <div>
+        <dt>Category</dt>
+        <dd>{{ expense.category|expense_category_label }}</dd>
+      </div>
+      {% if expense.ticket_id %}
+        <div>
+          <dt>For repair</dt>
+          <dd>{{ expense.ticket.number }} · {{ expense.ticket.item }}</dd>
+        </div>
+      {% endif %}
+      <div>
+        <dt>Paid to</dt>
+        <dd>{{ expense.payee|default:"—" }}</dd>
+      </div>
+      <div>
+        <dt>Date</dt>
+        <dd>{{ expense.date|date:"j M Y" }}</dd>
+      </div>
+      <div>
+        <dt>Payment</dt>
+        <dd>{% expense_payment_status expense %}{% if expense.paid_at %} · {{ expense.paid_at|date:"j M Y" }}{% endif %}</dd>
+      </div>
+      {% if not expense.is_paid and expense.due_date %}
+        <div>
+          <dt>Pay by</dt>
+          <dd>{{ expense.due_date|date:"j M Y" }}</dd>
+        </div>
+      {% endif %}
+    </dl>
+    {% if expense.is_paid and can_spend %}
+      <p class="small muted">It is paid, so the amount stays. If it was wrong, void it and record it again.</p>
+    {% endif %}
+  {% endif %}
+</section>
+
+{% if can_spend and sub_tab == 'detail' %}
+  <footer class="sheet-foot exp-sheet-foot">
+    <button
+      type="button"
+      class="btn sm danger ghost"
+      data-open-expense-sheet
+      hx-get="{% url 'finance:expense_panel' %}?id={{ expense.id }}&amp;action=void"
+      hx-target="#expense-sheet-inner"
+      hx-swap="innerHTML"
+      hx-push-url="false"
+    >Void expense…</button>
+    <span class="sp"></span>
+    {% if not expense.is_paid %}
+      <button
+        type="button"
+        class="btn primary big"
+        data-open-expense-sheet
+        hx-get="{% url 'finance:expense_panel' %}?id={{ expense.id }}&amp;action=pay"
+        hx-target="#expense-sheet-inner"
+        hx-swap="innerHTML"
+        hx-push-url="false"
+      >Mark as paid</button>
+    {% endif %}
+    <button type="button" class="btn" data-close-expense-sheet>Close</button>
+  </footer>
+{% else %}
+  <footer class="sheet-foot">
+    <span class="sp"></span>
+    <button type="button" class="btn" data-close-expense-sheet>Close</button>
+  </footer>
+{% endif %}
+</div>

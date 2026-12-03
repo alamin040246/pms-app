@@ -1,0 +1,30 @@
+{% load inventory_ui %}
+<form method="post" action="{% url 'finance:expense_pay' expense.pk %}" class="sheet-form exp-pay-form">
+  {% csrf_token %}
+  <header class="sheet-head sheet-head--compact">
+    <div class="sheet-top">
+      <h2 class="sheet-title" id="expense-sheet-title">Mark as paid</h2>
+      <span class="sp"></span>
+      <button type="button" class="btn sm icon ghost" data-close-expense-sheet aria-label="Close">×</button>
+    </div>
+    <p class="sheet-lead"><span class="mono">{{ expense.number }}</span> · {{ expense.amount|money_bdt }}{% if expense.payee %} · {{ expense.payee }}{% endif %}</p>
+  </header>
+
+  <section class="sheet-body form-stack">
+    <div class="exp-seg" role="group" aria-label="Payment method">
+      <input type="hidden" name="pay_method" value="cash">
+      <button type="button" class="exp-seg-btn on" data-exp-pay-method="cash">Cash</button>
+      <button type="button" class="exp-seg-btn" data-exp-pay-method="bkash">bKash</button>
+    </div>
+    <div class="field exp-bkash-txn" hidden data-exp-bkash-txn>
+      <label for="xpTxn">TrxID (last 4)</label>
+      <input type="text" name="pay_transaction_id" id="xpTxn" class="inp mono" placeholder="bKash TrxID">
+    </div>
+  </section>
+
+  <footer class="sheet-foot">
+    <button type="button" class="btn" data-close-expense-sheet>Cancel</button>
+    <span class="sp"></span>
+    <button type="submit" class="btn primary">Mark as paid</button>
+  </footer>
+</form>

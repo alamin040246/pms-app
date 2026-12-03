@@ -15,5 +15,15 @@ def money_bdt(value):
 
 
 @register.filter
+def money_bdt_abs(value):
+    if value is None:
+        return "—"
+    try:
+        return f"৳ {abs(value):,.0f}"
+    except TypeError:
+        return "—"
+
+
+@register.filter
 def hk_label(status):
     return HK_LABELS.get(status, status or "")

@@ -1,0 +1,84 @@
+{% extends "layouts/app_shell.html" %}
+{% load static bedlu_ui inventory_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+  <link rel="stylesheet" href="{% static 'finance/css/cash.css' %}?v=20261203a">
+  <script src="{% static 'inventory/js/sheets.js' %}" defer></script>
+  <script src="{% static 'finance/js/cash.js' %}?v=20261203a" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div
+    class="cash-page"
+    data-panel-url="{{ panel_url }}"
+    data-open-sheet="{{ sheet }}"
+  >
+    <div class="toolbar cash-toolbar">
+      <div class="seg" role="tablist">
+        <a
+          href="{% url 'finance:cash' %}?tab=now"
+          class="{% if tab == 'now' %}on{% endif %}"
+          role="tab"
+          aria-selected="{% if tab == 'now' %}true{% else %}false{% endif %}"
+        >Current shift{% if open_shift %} <span class="cnt">1</span>{% endif %}</a>
+        <a
+          href="{% url 'finance:cash' %}?tab=past"
+          class="{% if tab == 'past' %}on{% endif %}"
+          role="tab"
+          aria-selected="{% if tab == 'past' %}true{% else %}false{% endif %}"
+        >Past shifts</a>
+      </div>
+      <span class="sp"></span>
+      {% if tab == 'now' %}
+        {% if open_shift %}
+          <a href="{% url 'finance:cash' %}?tab=now&amp;sheet=drop" class="btn">Cash drop…</a>
+          <a href="{% url 'finance:cash' %}?tab=now&amp;sheet=close" class="btn primary big">Close shift</a>
+        {% else %}
+          <a href="{% url 'finance:cash' %}?tab=now&amp;sheet=open" class="btn primary big">Open shift</a>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    {% if tab == 'past' %}
+      {% include "finance/cash/_past.html" %}
+    {% else %}
+      {% include "finance/cash/_current.html" %}
+    {% endif %}
+  </div>
+
+{% endblock %}
+
+{% block app_overlays %}
+  <button
+    type="button"
+    id="cash-sheet-scrim"
+    class="sheet-scrim"
+    hidden
+    data-close-cash-sheet
+    aria-label="Close panel"
+  ></button>
+  <aside
+    id="cash-sheet"
+    class="sheet cash-detail-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cash-sheet-title"
+    aria-hidden="true"
+    data-sheet
+    data-scrim="cash-sheet-scrim"
+    data-open-selector="[data-open-cash-sheet]"
+    data-close-selector="[data-close-cash-sheet]"
+    {% if sheet %}data-open-on-load="true"{% endif %}
+  >
+    <div id="cash-sheet-inner">
+      {% if sheet == 'open' %}
+        {% include "finance/cash/_open_sheet.html" %}
+      {% elif sheet == 'drop' and open_shift %}
+        {% include "finance/cash/_drop_sheet.html" %}
+      {% elif sheet == 'close' and open_shift %}
+        {% include "finance/cash/_close_sheet.html" %}
+      {% endif %}
+    </div>
+  </aside>
+{% endblock %}

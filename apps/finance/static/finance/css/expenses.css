@@ -1,0 +1,265 @@
+/* Sheet inner must fill the slide-over and let .sheet-body scroll (see motion.css). */
+.expense-detail-sheet > #expense-sheet-inner,
+.ticket-detail-sheet > #ticket-detail-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+#expense-sheet-inner form,
+#ticket-detail-inner form,
+#expense-sheet-inner .sheet-panel-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.expense-detail-sheet .sheet-body,
+.ticket-detail-sheet .sheet-body {
+  padding: 14px 16px 18px;
+}
+
+.expense-detail-sheet .sheet-foot,
+.ticket-detail-sheet .sheet-foot {
+  padding: 10px 16px;
+  gap: 10px;
+}
+
+.expense-detail-sheet .sheet-head--compact .chip.sm,
+.ticket-detail-sheet .sheet-head--compact .chip.sm {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.sheet-callout {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--muted) 40%, var(--canvas));
+  border: 1px solid var(--border);
+}
+
+.sheet-callout.attn {
+  background: color-mix(in srgb, var(--destructive, #c0392b) 8%, var(--canvas));
+}
+
+/* Page list */
+.expenses-page .expenses-toolbar {
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.expenses-page .exp-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 200px;
+}
+
+.expenses-page .exp-search .inp {
+  min-width: 220px;
+}
+
+.expenses-page tr.click {
+  cursor: pointer;
+}
+
+.expenses-page tr.click:hover td {
+  background: var(--accent);
+}
+
+.expenses-page .row3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .expenses-page .row3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.expenses-page .exp-list-meta {
+  margin-bottom: 8px;
+}
+
+/* Record expense — payment row & attach (matches stock purchase sheets) */
+.exp-record-pay-row {
+  align-items: start;
+}
+
+.exp-pay-col .exp-pay-stack,
+.exp-pay-col .exp-pay-later {
+  margin-top: 8px;
+}
+
+.exp-pay-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.exp-pay-stack[hidden],
+[data-exp-pay-later][hidden],
+input[data-exp-bkash-txn][hidden] {
+  display: none !important;
+}
+
+.exp-seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.exp-seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-full);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.exp-seg-btn.on {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.exp-file-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.exp-file-name {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+/* Maintenance close: legacy radio timing pills */
+.maint-pay-timing {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  width: fit-content;
+}
+
+.maint-pay-timing label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  height: 30px;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+  color: var(--muted-foreground);
+}
+
+.maint-pay-timing label.on,
+.maint-pay-timing label:has(input:checked) {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.maint-pay-timing input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.expense-detail-sheet .sheet-tabs,
+.ticket-detail-sheet .sheet-tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--canvas);
+}
+
+.expense-detail-sheet .sheet-tabs a,
+.ticket-detail-sheet .sheet-tabs a {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  text-decoration: none;
+  color: var(--muted-foreground);
+  border: 1px solid transparent;
+}
+
+.expense-detail-sheet .sheet-tabs a.on,
+.ticket-detail-sheet .sheet-tabs a.on {
+  background: var(--background);
+  color: var(--foreground);
+  border-color: var(--border);
+  box-shadow: 0 1px 2px rgba(14, 15, 12, 0.06);
+}
+
+.exp-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+}
+
+.exp-facts dt {
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
+}
+
+.exp-facts dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+  font-size: 0.9375rem;
+}
+
+.timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.timeline li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.timeline li:last-child {
+  border-bottom: 0;
+}

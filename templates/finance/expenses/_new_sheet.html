@@ -1,0 +1,102 @@
+{% load bedlu_ui %}
+<form
+  method="post"
+  action="{% url 'finance:expense_create' %}"
+  enctype="multipart/form-data"
+  class="sheet-form exp-new-form"
+>
+  {% csrf_token %}
+  <header class="sheet-head sheet-head--compact">
+    <div class="sheet-top">
+      <h2 class="sheet-title" id="expense-sheet-title">Record expense</h2>
+      <span class="sp"></span>
+      <button type="button" class="btn sm icon ghost" data-close-expense-sheet aria-label="Close">×</button>
+    </div>
+    <p class="sheet-lead muted">Money paid out that is not stock. Stock you buy goes in Stock → Record purchase.</p>
+  </header>
+
+  <section class="sheet-body form-stack exp-record-body">
+    <datalist id="expPayeeList">
+      {% for name in payees %}
+        <option value="{{ name }}"></option>
+      {% endfor %}
+    </datalist>
+
+    <div class="row2">
+      <div class="field">
+        <span class="flabel" id="efCatLbl">Category</span>
+        <select name="category" id="efCat" class="inp" required aria-labelledby="efCatLbl">
+          <option value="">Choose…</option>
+          {% for value, label in categories %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <span class="flabel" id="efDateLbl">Date</span>
+        <input type="date" name="date" id="efDate" class="inp" max="{{ today|date:'Y-m-d' }}" value="{{ today|date:'Y-m-d' }}" required aria-labelledby="efDateLbl">
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="flabel" id="efDescLbl">What for</span>
+      <input type="text" name="description" id="efDesc" class="inp" required placeholder="e.g. Electricity bill · September" aria-labelledby="efDescLbl">
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <span class="flabel" id="efAmtLbl">Amount (৳)</span>
+        <input type="number" name="amount" id="efAmt" class="inp num-inp" min="0.01" step="0.01" required aria-labelledby="efAmtLbl">
+      </div>
+      <div class="field">
+        <span class="flabel" id="efToLbl">Paid to <span class="muted">(optional)</span></span>
+        <input type="text" name="payee" id="efTo" class="inp" list="expPayeeList" placeholder="Shop or company" aria-labelledby="efToLbl">
+      </div>
+    </div>
+
+    <div class="row2 exp-record-pay-row">
+      <div class="field exp-pay-col">
+        <span class="flabel">Payment</span>
+        <input type="hidden" name="pay_timing" value="{% if pay_now %}now{% else %}later{% endif %}" data-exp-pay-timing-input>
+        <div class="exp-seg" role="group" aria-label="Payment timing">
+          <button type="button" class="exp-seg-btn {% if pay_now %}on{% endif %}" data-exp-timing="now">Paid now</button>
+          <button type="button" class="exp-seg-btn {% if not pay_now %}on{% endif %}" data-exp-timing="later">Pay later</button>
+        </div>
+        <div class="exp-pay-stack" data-exp-pay-now {% if not pay_now %}hidden{% endif %}>
+          <div class="exp-seg" role="group" aria-label="Payment method">
+            <input type="hidden" name="pay_method" value="{{ pay_method|default:'cash' }}">
+            <button type="button" class="exp-seg-btn {% if pay_method != 'bkash' %}on{% endif %}" data-exp-pay-method="cash">Cash</button>
+            <button type="button" class="exp-seg-btn {% if pay_method == 'bkash' %}on{% endif %}" data-exp-pay-method="bkash">bKash</button>
+          </div>
+          <input
+            type="text"
+            name="pay_transaction_id"
+            id="efTxn"
+            class="inp mono"
+            maxlength="20"
+            placeholder="bKash TrxID"
+            data-exp-bkash-txn
+            {% if pay_method != 'bkash' %}hidden{% endif %}
+            autocomplete="off"
+          >
+        </div>
+        <label class="field exp-pay-later" data-exp-pay-later {% if pay_now %}hidden{% endif %}>
+          <span class="flabel" id="efDueLbl">Date</span>
+          <input type="date" name="due_date" id="efDue" class="inp" value="{{ default_due|date:'Y-m-d' }}" aria-labelledby="efDueLbl">
+        </label>
+      </div>
+      <input type="file" name="attachment" id="efFile" class="visually-hidden" accept="image/*,application/pdf" data-exp-attachment>
+      <div class="field exp-receipt-col">
+        <span class="flabel">Receipt <span class="muted">(optional)</span></span>
+        <label class="exp-file-btn btn sm" for="efFile">Attach photo or PDF</label>
+        <span class="exp-file-name muted" data-exp-file-name hidden></span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="sheet-foot">
+    <button type="button" class="btn" data-close-expense-sheet>Cancel</button>
+    <span class="sp"></span>
+    <button type="submit" class="btn primary">Save expense</button>
+  </footer>
+</form>

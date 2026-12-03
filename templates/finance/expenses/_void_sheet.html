@@ -1,0 +1,29 @@
+{% load inventory_ui %}
+<form method="post" action="{% url 'finance:expense_void' expense.pk %}" class="sheet-form exp-void-form">
+  {% csrf_token %}
+  <header class="sheet-head sheet-head--compact">
+    <div class="sheet-top">
+      <h2 class="sheet-title" id="expense-sheet-title">Void {{ expense.number }}</h2>
+      <span class="sp"></span>
+      <button type="button" class="btn sm icon ghost" data-close-expense-sheet aria-label="Close">×</button>
+    </div>
+    <p class="sheet-lead">{{ expense.description }} · {{ expense.amount|money_bdt }}</p>
+  </header>
+
+  <section class="sheet-body form-stack">
+    <p class="small muted sheet-callout">Removed from the list and summary; kept in the audit log.</p>
+    {% if expense.is_paid %}
+      <p class="small attn sheet-callout">Marked paid — void only if the money never went out.</p>
+    {% endif %}
+    <div class="field">
+      <label for="xvR">Reason <span class="attn">(required)</span></label>
+      <input type="text" name="reason" id="xvR" class="inp" required placeholder="e.g. Recorded twice">
+    </div>
+  </section>
+
+  <footer class="sheet-foot">
+    <button type="button" class="btn" data-close-expense-sheet>Keep it</button>
+    <span class="sp"></span>
+    <button type="submit" class="btn danger-fill">Void expense</button>
+  </footer>
+</form>

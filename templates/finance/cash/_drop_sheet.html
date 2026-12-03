@@ -1,0 +1,37 @@
+<div class="sheet-head">
+  <div class="sheet-top">
+    <h2 class="sheet-title" id="cash-sheet-title">Cash drop</h2>
+    <span class="sp"></span>
+    <button type="button" class="btn icon ghost" data-close-cash-sheet aria-label="Close">×</button>
+  </div>
+  <p class="sheet-lead small muted">Cash taken out of the drawer for the owner or the bank. It is counted as cash out of {{ open_shift.number }}.</p>
+</div>
+<form method="post" action="{{ cash_drop_url }}" class="sheet-form">
+  {% csrf_token %}
+  <div class="sheet-body form-stack">
+    <div class="row2">
+      <div class="field">
+        <label for="dpA">Amount (৳)</label>
+        <input id="dpA" class="inp num-inp" type="number" name="amount" min="1" step="100" required>
+      </div>
+      <div class="field">
+        <label for="dpT">Handed to</label>
+        <select id="dpT" class="inp" name="handed_to" required>
+          {% for m in handover_members %}
+            <option value="{{ m.user.display_name|default:m.user.email }}">{{ m.user.display_name|default:m.user.email }}</option>
+          {% endfor %}
+          <option value="Bank deposit">Bank deposit</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="dpN">Note <span class="muted">(optional)</span></label>
+      <input id="dpN" class="inp" name="note" placeholder="e.g. Midday drop">
+    </div>
+  </div>
+  <footer class="sheet-foot">
+    <button type="button" class="btn" data-close-cash-sheet>Cancel</button>
+    <span class="sp"></span>
+    <button type="submit" class="btn primary">Record cash drop</button>
+  </footer>
+</form>

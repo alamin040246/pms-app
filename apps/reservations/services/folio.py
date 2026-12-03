@@ -197,6 +197,12 @@ def record_folio_payment(
     folio, _created = Folio.objects.get_or_create(reservation=reservation)
     now = timezone.now()
 
+    cash_shift = None
+    if method == PaymentMethod.CASH:
+        from apps.finance.services.cash import get_open_shift
+
+        cash_shift = get_open_shift(reservation.property)
+
     with transaction.atomic():
         line = FolioLine.objects.create(
             folio=folio,
@@ -209,6 +215,7 @@ def record_folio_payment(
             else None,
             payment_method=method,
             transaction_id=txn_digits if method == PaymentMethod.BKASH else "",
+            cash_shift=cash_shift,
         )
         actor = ""
         if user and getattr(user, "is_authenticated", False):

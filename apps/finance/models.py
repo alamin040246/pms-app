@@ -41,6 +41,7 @@ class Expense(models.Model):
     )
     due_date = models.DateField(null=True, blank=True)
     attachment = models.FileField(upload_to='expenses/%Y/%m/', blank=True)
+    is_voided = models.BooleanField(default=False)
 
     class Meta:
         unique_together = [('property', 'number')]
@@ -58,6 +59,7 @@ class ExpenseHistory(models.Model):
 
     class Meta:
         verbose_name_plural = 'expense histories'
+        ordering = ['-at']
 
 
 class BusinessDay(models.Model):
@@ -126,6 +128,7 @@ class CashShift(models.Model):
         blank=True,
     )
     variance_reason = models.TextField(blank=True)
+    handed_to = models.CharField(max_length=200, blank=True)
 
     class Meta:
         unique_together = [('property', 'number')]
@@ -146,3 +149,4 @@ class CashDrop(models.Model):
         null=True,
         blank=True,
     )
+    note = models.CharField(max_length=500, blank=True)

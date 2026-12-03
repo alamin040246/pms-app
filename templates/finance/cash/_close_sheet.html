@@ -1,0 +1,78 @@
+{% load inventory_ui %}
+<div class="sheet-head">
+  <div class="sheet-top">
+    <h2 class="sheet-title" id="cash-sheet-title">Close shift · {{ open_shift.number }}</h2>
+    <span class="sp"></span>
+    <button type="button" class="btn icon ghost" data-close-cash-sheet aria-label="Close">×</button>
+  </div>
+  <p class="sheet-lead small muted">Front desk drawer · {{ open_shift.user.display_name|default:open_shift.user.email }} · since {{ open_shift.opened_at|date:"j M Y H:i" }}</p>
+</div>
+
+{% if close_step == "review" and close_counted is not None and close_totals %}
+  <form method="post" action="{{ shift_close_url }}" class="sheet-form">
+    {% csrf_token %}
+    <input type="hidden" name="step" value="confirm">
+    <input type="hidden" name="counted" value="{{ close_counted }}">
+    <div class="sheet-body form-stack">
+      <dl class="p-facts sc-res">
+        <div><dt>Counted</dt><dd>{{ close_counted|money_bdt }}</dd></div>
+        <div>
+          <dt>Expected</dt>
+          <dd>
+            {{ close_totals.expected|money_bdt }}
+            <div class="small muted">Float {{ open_shift.opening_float|money_bdt }} + cash in {{ close_totals.cash_in|money_bdt }} − cash out {{ close_totals.cash_out|money_bdt }}</div>
+          </dd>
+        </div>
+        <div>
+          <dt>Difference</dt>
+          <dd class="{% if close_variance %}attn{% endif %}">
+            {% if close_variance == 0 %}
+              None. The count matches.
+            {% else %}
+              {{ close_variance|money_bdt_abs }} {% if close_variance < 0 %}short{% else %}over{% endif %}
+            {% endif %}
+          </dd>
+        </div>
+      </dl>
+      {% if close_variance %}
+        <div class="field mt">
+          <label for="scWhy">Why is it different? <span class="attn">(required)</span></label>
+          <input id="scWhy" class="inp" name="variance_reason" required placeholder="e.g. Gave change from my own wallet, not recorded">
+          <span class="small muted">Managers are told about every difference.</span>
+        </div>
+      {% endif %}
+      <div class="field mt">
+        <label for="scTo">Hand over to</label>
+        <select id="scTo" class="inp" name="handover_user">
+          <option value="">Nobody · close the drawer for today</option>
+          {% for m in handover_members %}
+            <option value="{{ m.user_id }}">{{ m.user.display_name|default:m.user.email }}</option>
+          {% endfor %}
+        </select>
+        <span class="small muted">The next shift starts with the counted amount in the drawer.</span>
+      </div>
+    </div>
+    <footer class="sheet-foot">
+      <a href="{% url 'finance:cash' %}?sheet=close" class="btn">Count again</a>
+      <span class="sp"></span>
+      <button type="submit" class="btn primary">Close shift</button>
+    </footer>
+  </form>
+{% else %}
+  <form method="post" action="{{ shift_close_url }}" class="sheet-form">
+    {% csrf_token %}
+    <input type="hidden" name="step" value="count">
+    <div class="sheet-body form-stack">
+      <div class="field">
+        <label for="scCnt">Cash counted (৳)</label>
+        <input id="scCnt" class="inp num-inp" type="number" name="counted" min="0" step="10" required placeholder="Count the notes and coins in the drawer">
+        <span class="small muted">The expected amount shows after you enter your count.</span>
+      </div>
+    </div>
+    <footer class="sheet-foot">
+      <button type="button" class="btn" data-close-cash-sheet>Cancel</button>
+      <span class="sp"></span>
+      <button type="submit" class="btn primary" id="scCheckB">Check the count</button>
+    </footer>
+  </form>
+{% endif %}

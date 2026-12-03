@@ -1,0 +1,47 @@
+{% load inventory_ui %}
+<p class="small muted mb">Each shift ends with a count. A difference needs a reason, and managers are told.</p>
+<div class="tbl-wrap">
+  {% if past_shifts %}
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Shift</th>
+          <th>Person</th>
+          <th>From → to</th>
+          <th class="num">Float</th>
+          {% if show_expected %}<th class="num">Expected</th>{% endif %}
+          <th class="num">Counted</th>
+          <th>Count</th>
+          <th>Handed to</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in past_shifts %}
+          <tr class="click" data-shift-id="{{ s.id }}" tabindex="0">
+            <td class="mono small strong nowrap">{{ s.number }}</td>
+            <td class="strong nowrap">{{ s.user.display_name|default:s.user.email }}</td>
+            <td class="nowrap">{{ s.opened_at|date:"j M Y H:i" }} → {% if s.closed_at %}{{ s.closed_at|date:"j M Y H:i" }}{% else %}—{% endif %}</td>
+            <td class="num">{{ s.opening_float|money_bdt }}</td>
+            {% if show_expected %}<td class="num">{{ s.expected_cash|money_bdt }}</td>{% endif %}
+            <td class="num">{{ s.counted_cash|money_bdt }}</td>
+            <td>
+              {% if s.variance %}
+                <span class="chip attn">{{ s.variance|money_bdt_abs }} {% if s.variance < 0 %}short{% else %}over{% endif %}</span>
+              {% else %}
+                <span class="chip out">Matched</span>
+              {% endif %}
+            </td>
+            <td class="nowrap">
+              {% if s.handed_to %}{{ s.handed_to }}{% else %}<span class="muted">Drawer closed</span>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No closed shifts yet</p>
+      <p class="small muted">Past shifts appear here after you close the drawer.</p>
+    </div>
+  {% endif %}
+</div>

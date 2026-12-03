@@ -1,0 +1,84 @@
+{% load inventory_ui finance_ui %}
+<p class="small muted mb">
+  {{ summary.start|date:"j M Y" }} – {{ summary.end|date:"j M Y" }} · by the date each bill or purchase was recorded
+</p>
+<div class="row3 mb exp-summary-tiles">
+  <div class="tile">
+    <span class="lbl">Money out</span>
+    <span class="v">{{ summary.total_out|money_bdt }}</span>
+    <span class="var">expenses and stock purchases</span>
+  </div>
+  <div class="tile">
+    <span class="lbl">Still unpaid</span>
+    <span class="v">{{ summary.total_unpaid|money_bdt }}</span>
+    <span class="var">of the money out in this period</span>
+  </div>
+  <div class="tile">
+    <span class="lbl">Repairs</span>
+    <span class="v">{{ summary.repair_total|money_bdt }}</span>
+    <span class="var">parts and services for maintenance</span>
+  </div>
+</div>
+<div class="tbl-wrap mb">
+  {% if summary.category_rows %}
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th class="num">Records</th>
+          <th class="num">Amount</th>
+          <th class="num">Unpaid</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in summary.category_rows %}
+          <tr>
+            <td class="strong">{{ row.label }}</td>
+            <td class="num">{{ row.count }}</td>
+            <td class="num">{{ row.amount|money_bdt }}</td>
+            <td class="num">{% if row.unpaid %}{{ row.unpaid|money_bdt }}{% else %}<span class="muted">—</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>Total</td>
+          <td></td>
+          <td class="num"><b>{{ summary.total_out|money_bdt }}</b></td>
+          <td class="num"><b>{{ summary.total_unpaid|money_bdt }}</b></td>
+        </tr>
+      </tfoot>
+    </table>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">Nothing in this period</p>
+      <p class="small muted">Try a wider period.</p>
+    </div>
+  {% endif %}
+</div>
+{% if summary.repair_by_room %}
+  <section class="card">
+    <div class="card-h">
+      <h3>Repair cost by room</h3>
+      <span class="small muted">Highest first</span>
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Room or area</th>
+          <th class="num">Repairs</th>
+          <th class="num">Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in summary.repair_by_room %}
+          <tr>
+            <td>{{ row.label }}</td>
+            <td class="num">{{ row.repair_count }}</td>
+            <td class="num">{{ row.cost|money_bdt }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endif %}

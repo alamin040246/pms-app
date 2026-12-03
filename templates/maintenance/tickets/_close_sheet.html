@@ -1,0 +1,88 @@
+{% load bedlu_ui %}
+<form
+  method="post"
+  action="{% url 'maintenance:ticket_close' ticket.pk %}"
+  enctype="multipart/form-data"
+  class="sheet-form maint-close-form"
+>
+  {% csrf_token %}
+  <header class="sheet-head sheet-head--compact">
+    <div class="sheet-top">
+      <h2 class="sheet-title" id="ticket-detail-title">Mark fixed</h2>
+      <span class="sp"></span>
+      <button type="button" class="btn sm icon ghost" data-close-ticket-detail aria-label="Close">×</button>
+    </div>
+    <p class="sheet-lead muted"><span class="mono">{{ ticket.number }}</span> · {{ ticket.item }} · {{ ticket_where }}</p>
+  </header>
+
+  <section class="sheet-body form-stack">
+    <p class="small muted sheet-callout">{{ ticket.problem }}</p>
+    <datalist id="tktPayeeList">
+      {% for name in payees %}
+        <option value="{{ name }}"></option>
+      {% endfor %}
+    </datalist>
+
+    <div class="field">
+      <label for="tktNote">What was done <span class="muted">(optional)</span></label>
+      <input type="text" name="note" id="tktNote" class="inp" placeholder="e.g. Replaced the capacitor">
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label for="tktAmt">Cost (৳)</label>
+        <input type="number" name="amount" id="tktAmt" class="inp num-inp" min="0" step="10" placeholder="0" data-tkt-cost>
+        <span class="small muted">Leave empty if nothing was spent.</span>
+      </div>
+      <div class="field">
+        <label for="tktTo">Paid to <span class="muted">(optional)</span></label>
+        <input type="text" name="payee" id="tktTo" class="inp" list="tktPayeeList" placeholder="Shop or company" data-tkt-payee disabled>
+      </div>
+    </div>
+
+    <div data-tkt-money hidden>
+      <div class="row2 exp-record-pay-row">
+        <div class="field exp-pay-col">
+          <span class="flabel">Payment</span>
+          <div class="exp-seg maint-pay-timing" role="group" aria-label="Payment timing">
+            <label class="on"><input type="radio" name="pay_timing" value="now" checked> Paid now</label>
+            <label><input type="radio" name="pay_timing" value="later"> Pay later</label>
+          </div>
+          <div class="exp-pay-stack" data-exp-pay-now>
+            <div class="exp-seg" role="group" aria-label="Payment method">
+              <input type="hidden" name="pay_method" value="cash">
+              <button type="button" class="exp-seg-btn on" data-exp-pay-method="cash">Cash</button>
+              <button type="button" class="exp-seg-btn" data-exp-pay-method="bkash">bKash</button>
+            </div>
+            <input
+              type="text"
+              name="pay_transaction_id"
+              id="tktTxn"
+              class="inp mono"
+              placeholder="bKash TrxID"
+              data-exp-bkash-txn
+              hidden
+              autocomplete="off"
+            >
+          </div>
+          <label class="field exp-pay-later" data-exp-pay-later hidden>
+            <span class="flabel" id="tktDueLbl">Date</span>
+            <input type="date" name="due_date" id="tktDue" class="inp" value="{{ today|date:'Y-m-d' }}" aria-labelledby="tktDueLbl">
+          </label>
+        </div>
+        <input type="file" name="attachment" id="tktFile" class="visually-hidden" accept="image/*,application/pdf" data-exp-attachment>
+        <div class="field exp-receipt-col">
+          <span class="flabel">Receipt <span class="muted">(optional)</span></span>
+          <label class="exp-file-btn btn sm" for="tktFile">Attach photo or PDF</label>
+          <span class="exp-file-name muted" data-exp-file-name hidden></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="sheet-foot">
+    <button type="button" class="btn" data-close-ticket-detail>Cancel</button>
+    <span class="sp"></span>
+    <button type="submit" class="btn primary">Close ticket</button>
+  </footer>
+</form>

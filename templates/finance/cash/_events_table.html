@@ -1,0 +1,32 @@
+{% load inventory_ui %}
+<div class="tbl-wrap mt">
+  {% if events %}
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>What</th>
+          <th>By</th>
+          <th class="num">In</th>
+          <th class="num">Out</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in events %}
+          <tr>
+            <td class="nowrap">{{ e.at|date:"j M" }} {{ e.at|time:"H:i" }}</td>
+            <td>{{ e.label }}</td>
+            <td class="nowrap">{{ e.actor|default:"" }}</td>
+            <td class="num">{% if e.amount > 0 %}{{ e.amount|money_bdt }}{% endif %}</td>
+            <td class="num">{% if e.amount < 0 %}{{ e.amount|money_bdt_abs }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No cash yet this shift</p>
+      <p class="small muted">Cash payments, refunds and cash expenses show here as they happen.</p>
+    </div>
+  {% endif %}
+</div>
