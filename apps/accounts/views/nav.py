@@ -23,7 +23,12 @@ NAV_ENTRIES = [
     {"id": "rooms", "label": "Rooms", "icon": "door", "url_name": "inventory:rooms_list"},
     {"id": "maintenance", "label": "Maintenance", "icon": "wrench", "url_name": "maintenance:tickets_list"},
     {"section": "Numbers"},
-    {"id": "analytics", "label": "Analytics", "icon": "chart"},
+    {
+        "id": "analytics",
+        "label": "Analytics",
+        "icon": "chart",
+        "url_name": "analytics:index",
+    },
     {"id": "reports", "label": "Reports", "icon": "doc"},
     {"section": "Money"},
     {"id": "dayclose", "label": "Day close", "icon": "daycheck"},

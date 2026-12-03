@@ -1,0 +1,146 @@
+{% extends "layouts/app_shell.html" %}
+{% load static analytics_ui inventory_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+  <link rel="stylesheet" href="{% static 'analytics/css/analytics.css' %}?v=20261203a">
+  <script src="{% static 'analytics/js/analytics.js' %}?v=20261203a" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="analytics-page">
+    <div class="toolbar analytics-toolbar">
+      <div class="seg" role="radiogroup" aria-label="Period">
+        {% for tab in period_tabs %}
+          <a
+            href="{{ tab.url }}"
+            class="{% if period.period_key == tab.key %}on{% endif %}"
+            {% if period.period_key == tab.key %}aria-current="true"{% endif %}
+          >{{ tab.label }}</a>
+        {% endfor %}
+      </div>
+      {% if period.period_key == "custom" %}
+        <form class="custom-range" method="get" action="{% url 'analytics:index' %}">
+          <label class="visually-hidden" for="anFrom">From</label>
+          <input id="anFrom" type="date" name="from" class="inp sm" value="{{ custom_from }}">
+          <span class="muted">to</span>
+          <label class="visually-hidden" for="anTo">To</label>
+          <input id="anTo" type="date" name="to" class="inp sm" value="{{ custom_to }}">
+          <input type="hidden" name="period" value="custom">
+          <button type="submit" class="btn sm">Apply</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <p class="small muted analytics-range-label">{{ range_subtitle }}</p>
+
+    <div class="row4 an">
+      <div class="tile">
+        <span class="lbl">Occupancy {% analytics_info "aOcc" %}</span>
+        <span class="v">{{ current.occ|pct }}</span>
+        {% analytics_var current.occ previous.occ vs_label %}
+      </div>
+      <div class="tile">
+        <span class="lbl">ADR {% analytics_info "aAdr" %}</span>
+        <span class="v">{{ current.adr|money_bdt }}</span>
+        {% analytics_var current.adr previous.adr vs_label %}
+      </div>
+      <div class="tile">
+        <span class="lbl">RevPAR {% analytics_info "aRevpar" %}</span>
+        <span class="v">{{ current.revpar|money_bdt }}</span>
+        {% analytics_var current.revpar previous.revpar vs_label %}
+      </div>
+      <div class="tile">
+        <span class="lbl">Total room revenue {% analytics_info "aRev" 1 %}</span>
+        <span class="v">{{ current.rev|money_bdt }}</span>
+        {% analytics_var current.rev previous.rev vs_label %}
+      </div>
+    </div>
+
+    <section class="card analytics-card">
+      <div class="card-h">
+        <h3>Occupancy &amp; rate</h3>
+        <span class="small muted">Bars: occupancy by night · Line: ADR</span>
+      </div>
+      {{ chart_html|safe }}
+    </section>
+
+    <section class="card analytics-card">
+      <div class="card-h">
+        <h3>Room type performance</h3>
+        <span class="small muted">Highest revenue first</span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Room type</th>
+              <th class="num">Rooms sold</th>
+              <th class="num">Occupancy</th>
+              <th class="num">ADR</th>
+              <th class="num">Revenue</th>
+              <th class="num">% of total revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in room_type_rows %}
+              {% with s=row.stats %}
+              <tr>
+                <td class="strong">{{ row.room_type.name }}</td>
+                <td class="num">{{ s.sold|num_int }}</td>
+                <td class="num">{{ s.occ|pct }}</td>
+                <td class="num">{{ s.adr|money_bdt }}</td>
+                <td class="num">{{ s.rev|money_bdt }}</td>
+                <td class="num">
+                  {% with share=s.rev|revenue_share_pct:revenue_total %}
+                    <span class="sharebar"><i style="width:{{ share }}%"></i></span>{{ share|floatformat:1 }}%
+                  {% endwith %}
+                </td>
+              </tr>
+              {% endwith %}
+            {% empty %}
+              <tr>
+                <td colspan="6" class="muted">No room types yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>All rooms</td>
+              <td class="num">{{ current.sold|num_int }}</td>
+              <td class="num">{{ current.occ|pct }}</td>
+              <td class="num">{{ current.adr|money_bdt }}</td>
+              <td class="num">{{ current.rev|money_bdt }}</td>
+              <td class="num">100%</td>
+            </tr>
+            <tr>
+              <td>Event Hall <span class="small muted">(separate from rooms)</span></td>
+              <td class="num">{{ hall_days }} day{{ hall_days|pluralize }}</td>
+              <td class="num">{{ hall_occ_of_days|pct }} of days</td>
+              <td class="num">{% if hall_adr %}{{ hall_adr|money_bdt }}{% else %}—{% endif %}</td>
+              <td class="num">{{ hall_rev|money_bdt }}</td>
+              <td class="num"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section class="card analytics-card">
+      <div class="card-h">
+        <h3>Next 14 days pickup</h3>
+        <span class="small muted">Rooms already booked, by night. Use this to decide rates.</span>
+      </div>
+      <div class="pickup">
+        {% for day in pickup %}
+          <div class="pk-row">
+            <span class="pk-d">{{ day.day|date:"D" }} {{ day.day|date:"j M" }}</span>
+            <span class="pk-track"><i style="width:{{ day.occ|occ_bar_width }}%"></i></span>
+            <span class="pk-v">{{ day.occ|pct }}</span>
+            <span class="pk-n small muted">{{ day.sold }}/{{ day.sellable }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

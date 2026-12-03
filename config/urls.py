@@ -28,6 +28,7 @@ urlpatterns = [
     path('maintenance/', include('apps.maintenance.urls')),
     path('guests/', include('apps.guests.urls')),
     path('stock/', include('apps.stock.urls')),
+    path('analytics/', include('apps.analytics.urls')),
 ]
 
 if settings.DEBUG:
