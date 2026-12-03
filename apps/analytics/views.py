@@ -3,6 +3,8 @@ from datetime import date, datetime, timedelta
 from django.shortcuts import render
 from django.utils import timezone
 
+from apps.accounts.decorators import property_permission
+from apps.accounts.services.permissions import can_report
 from apps.accounts.views.nav import shell_context
 from apps.analytics.chart import combo_chart_svg
 from apps.analytics.services.periods import resolve_period
@@ -44,6 +46,7 @@ def _period_url(
     return f"{reverse('analytics:index')}?{params}"
 
 
+@property_permission(can_report)
 def analytics_index(request):
     prop = get_active_property(request)
     today = timezone.localdate()

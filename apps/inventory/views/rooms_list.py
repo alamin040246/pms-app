@@ -7,6 +7,8 @@ from django.views.decorators.http import require_http_methods
 from apps.audit.utils import record_event
 from apps.inventory.forms import RoomCreateForm, RoomUpdateForm
 from apps.inventory.models import Floor, HousekeepingState, Room, RoomType
+from apps.accounts.decorators import property_permission
+from apps.accounts.services.permissions import can_book
 from apps.inventory.services.permissions import can_manage_rooms
 from apps.inventory.services.room_status import (
     count_by_status,
@@ -65,6 +67,7 @@ def render_rooms_list(
 
 
 @require_http_methods(["GET", "POST"])
+@property_permission(can_book)
 def rooms_list(request):
     prop = PropertyShellMixin()
     prop.request = request
@@ -141,12 +144,11 @@ def rooms_list(request):
 
 
 @require_http_methods(["POST"])
+@property_permission(can_manage_rooms)
 def room_create(request):
     mixin = PropertyShellMixin()
     mixin.request = request
     property = mixin.get_property()
-    if not can_manage_rooms(request, property):
-        return HttpResponseForbidden("You cannot manage rooms.")
     form = RoomCreateForm(request.POST, property=property)
     if form.is_valid():
         room = form.save()

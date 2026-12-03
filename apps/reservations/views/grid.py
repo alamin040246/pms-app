@@ -12,8 +12,10 @@ from apps.reservations.services.grid import (
     parse_start,
     today_local,
 )
+from apps.accounts.decorators import property_permission
+from apps.accounts.services.permissions import can_book
 from apps.inventory.services.permissions import can_rate_override
-from apps.reservations.services.permissions import can_book, can_edit_reservation
+from apps.reservations.services.permissions import can_edit_reservation
 from apps.reservations.views.mixins import PropertyShellMixin
 
 
@@ -47,6 +49,7 @@ def _grid_timeline_context(request, property):
 
 
 @require_GET
+@property_permission(can_book)
 def reservation_grid_timeline(request):
     mixin = PropertyShellMixin()
     mixin.request = request
@@ -60,6 +63,7 @@ def reservation_grid_timeline(request):
 
 @ensure_csrf_cookie
 @require_GET
+@property_permission(can_book)
 def reservation_grid(request):
     mixin = PropertyShellMixin()
     mixin.request = request

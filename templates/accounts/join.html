@@ -1,0 +1,56 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join property</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'accounts/css/auth.css' %}">
+  <link rel="stylesheet" href="{% static 'accounts/css/forms.css' %}">
+</head>
+<body class="auth-page">
+  <main class="auth-shell" style="max-width: 440px;">
+    <div class="auth-card">
+    <header class="auth-brand">
+      <h1 class="auth-brand__title">{% if property %}{{ property.name }}{% else %}Join property{% endif %}</h1>
+    </header>
+
+    {% if error %}
+      <ul class="auth-errors"><li>{{ error }}</li></ul>
+    {% endif %}
+
+    {% if setup_state == "activate" %}
+      <p class="auth-brand__tagline" style="margin-bottom: 1.5rem;">
+        You have been invited to this hotel. Set your access active to continue.
+      </p>
+      <form method="post" action="{% url 'accounts:join_property' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="activate">
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button type="submit" class="btn primary big" style="width: 100%;">Set active and continue</button>
+      </form>
+    {% elif setup_state == "bootstrap" %}
+      <p class="auth-brand__tagline" style="margin-bottom: 1.5rem;">
+        No one is set up for this hotel yet. Continue as administrator to finish setup and access the workspace.
+      </p>
+      <form method="post" action="{% url 'accounts:join_property' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="bootstrap">
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button type="submit" class="btn primary big" style="width: 100%;">Set up as administrator</button>
+      </form>
+    {% elif setup_state == "none" and message %}
+      <p class="auth-brand__tagline">{{ message }}</p>
+    {% endif %}
+
+    <p class="auth-foot">
+      <a href="{% url 'accounts:logout' %}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">Sign out</a>
+    </p>
+    <form id="logout-form" method="post" action="{% url 'accounts:logout' %}" hidden>{% csrf_token %}</form>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,8 +1,8 @@
 from django.db.models import Count, Max, Q
-from django.http import HttpResponseForbidden
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
+from apps.accounts.decorators import property_permission
 from apps.guests.models import Guest
 from apps.guests.services.permissions import can_manage_guests
 from apps.reservations.models import ReservationStatus
@@ -10,13 +10,12 @@ from apps.reservations.views.mixins import PropertyShellMixin
 
 
 @require_GET
+@property_permission(can_manage_guests)
 def guest_list(request):
     mixin = PropertyShellMixin()
     mixin.request = request
     mixin.active_nav_id = "guests"
     property = mixin.get_property()
-    if not can_manage_guests(request, property):
-        return HttpResponseForbidden()
 
     query = (request.GET.get("q") or "").strip()
     qs = (

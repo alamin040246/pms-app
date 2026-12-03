@@ -4,7 +4,7 @@ from apps.inventory.models import Room, RoomType
 
 
 NAV_ENTRIES = [
-    {"id": "dashboard", "label": "Dashboard", "icon": "dash", "url_name": "home"},
+    {"id": "dashboard", "label": "Dashboard", "icon": "dash", "url_name": "accounts:home"},
     {"section": "Front desk"},
     {
         "id": "reservations",

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from django.http import HttpResponseForbidden, JsonResponse
+from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
@@ -14,17 +14,15 @@ from apps.inventory.services.permissions import can_rate_override
 from apps.reservations.services.availability import availability_for_stay
 from apps.reservations.services.booking import BookingError, create_booking, parse_payload
 from apps.reservations.services.guest_search import search_guests
-from apps.reservations.services.permissions import can_book
+from apps.accounts.decorators import property_permission
+from apps.accounts.services.permissions import can_book
 from apps.reservations.views.mixins import PropertyShellMixin
 
 
-def _property_or_403(request):
+def _booking_property(request):
     mixin = PropertyShellMixin()
     mixin.request = request
-    property = mixin.get_property()
-    if not can_book(request, property):
-        return None, None, HttpResponseForbidden()
-    return mixin, property, None
+    return mixin, mixin.get_property()
 
 
 def _type_availability_json(avail):
@@ -52,11 +50,9 @@ def _type_availability_json(avail):
 
 
 @require_GET
+@property_permission(can_book)
 def booking_availability(request):
-    denied = _property_or_403(request)
-    _, property, resp = denied
-    if resp:
-        return resp
+    _, property = _booking_property(request)
 
     ci_raw = request.GET.get("ci", "")
     co_raw = request.GET.get("co", "")
@@ -75,11 +71,9 @@ def booking_availability(request):
 
 
 @require_GET
+@property_permission(can_book)
 def booking_guest_search(request):
-    denied = _property_or_403(request)
-    _, property, resp = denied
-    if resp:
-        return resp
+    _, property = _booking_property(request)
 
     q = request.GET.get("q", "")
     guests, total = search_guests(property, q)
@@ -123,10 +117,9 @@ def booking_guest_search(request):
 
 
 @require_POST
+@property_permission(can_book)
 def booking_create(request):
-    mixin, property, resp = _property_or_403(request)
-    if resp:
-        return resp
+    mixin, property = _booking_property(request)
 
     content_type = request.content_type or ""
     guest_id_front = None

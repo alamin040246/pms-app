@@ -8,6 +8,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.inventory.models import HousekeepingStatus, Room
+from apps.accounts.decorators import property_permission
 from apps.inventory.services.permissions import (
     can_manage_rooms,
     can_mark_ready,
@@ -91,6 +92,7 @@ def _is_htmx(request) -> bool:
 
 @ensure_csrf_cookie
 @require_GET
+@property_permission(can_room_board)
 def room_board(request):
     mixin = PropertyShellMixin()
     mixin.active_nav_id = "board"
@@ -104,6 +106,7 @@ def room_board(request):
 
 
 @require_GET
+@property_permission(can_room_board)
 def room_board_panel(request):
     mixin = PropertyShellMixin()
     mixin.request = request
@@ -116,6 +119,7 @@ def room_board_panel(request):
 
 
 @require_GET
+@property_permission(can_room_board)
 def room_board_sheet(request, pk: int):
     mixin = PropertyShellMixin()
     mixin.request = request
@@ -134,6 +138,7 @@ def room_board_sheet(request, pk: int):
 
 
 @require_POST
+@property_permission(can_room_board)
 def room_board_action(request, pk: int):
     mixin = PropertyShellMixin()
     mixin.request = request
@@ -322,6 +327,7 @@ def room_board_action(request, pk: int):
 
 
 @require_POST
+@property_permission(can_manage_rooms)
 def room_board_toggle_inspection(request):
     mixin = PropertyShellMixin()
     mixin.request = request

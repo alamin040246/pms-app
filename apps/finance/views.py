@@ -9,7 +9,9 @@ from urllib.parse import urlencode
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.accounts.decorators import property_permission
 from apps.accounts.models import PropertyMembership
+from apps.accounts.services.permissions import can_book
 from apps.accounts.views.nav import shell_context
 from apps.audit.utils import record_event
 from apps.finance.models import CashDrop, CashShift, CashShiftStatus
@@ -88,6 +90,7 @@ def _user_label(user):
 
 
 @require_GET
+@property_permission(can_book)
 def cash_index(request):
     property = get_active_property(request)
     tab = request.GET.get("tab", "now")
@@ -100,6 +103,7 @@ def cash_index(request):
 
 
 @require_GET
+@property_permission(can_book)
 def cash_panel(request):
     property = get_active_property(request)
     kind = request.GET.get("kind", "shift")
@@ -140,6 +144,7 @@ def cash_panel(request):
 
 
 @require_POST
+@property_permission(can_book)
 def shift_open(request):
     property = get_active_property(request)
     if cash_svc.get_open_shift(property):
@@ -192,6 +197,7 @@ def shift_open(request):
 
 
 @require_POST
+@property_permission(can_book)
 def shift_close(request):
     property = get_active_property(request)
     shift = cash_svc.get_open_shift(property)
@@ -313,6 +319,7 @@ def shift_close(request):
 
 
 @require_POST
+@property_permission(can_book)
 def cash_drop(request):
     property = get_active_property(request)
     shift = cash_svc.get_open_shift(property)

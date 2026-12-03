@@ -1,7 +1,8 @@
 from django import forms
-from django.http import HttpResponseForbidden, HttpResponseRedirect
+from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render, reverse
 
+from apps.accounts.decorators import property_permission
 from apps.guests.models import Guest, GuestIdDocument, IdType
 from apps.guests.services.permissions import can_manage_guests
 from apps.reservations.views.mixins import PropertyShellMixin
@@ -29,13 +30,12 @@ class GuestIdDocumentForm(forms.ModelForm):
         fields = ["file", "side", "id_type"]
 
 
+@property_permission(can_manage_guests)
 def guest_form(request, pk=None):
     mixin = PropertyShellMixin()
     mixin.request = request
     mixin.active_nav_id = "guests"
     property = mixin.get_property()
-    if not can_manage_guests(request, property):
-        return HttpResponseForbidden()
 
     if pk:
         guest = get_object_or_404(Guest, pk=pk, property=property)

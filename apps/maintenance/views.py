@@ -1,13 +1,13 @@
 from decimal import Decimal, InvalidOperation
 
-from django.conf import settings
 from django.contrib import messages
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.accounts.models import BuiltinRole, PropertyMembership
+from apps.accounts.decorators import property_permission
+from apps.accounts.services.permissions import can_access_maintenance, can_fix
 from apps.accounts.views.nav import shell_context
 from apps.finance.models import ExpenseCategory
 from apps.finance.services import expenses as exp_svc
@@ -54,6 +54,7 @@ def _list_context(request, property, create_form=None, open_add_sheet=False):
     return context
 
 
+@property_permission(can_access_maintenance)
 def tickets_list(request):
     prop = PropertyShellMixin()
     prop.request = request
@@ -71,32 +72,6 @@ def _is_htmx(request):
     return request.headers.get("HX-Request") == "true"
 
 
-def _can_fix(request, property):
-    membership = None
-    if request.user.is_authenticated:
-        membership = (
-            PropertyMembership.objects.filter(
-                property=property,
-                user=request.user,
-                is_active=True,
-            )
-            .select_related("custom_role")
-            .first()
-        )
-    if membership is None and settings.DEBUG:
-        return True
-    if not membership:
-        return False
-    if membership.can_fix:
-        return True
-    if membership.custom_role is None:
-        return membership.builtin_role in (
-            BuiltinRole.ADMIN,
-            BuiltinRole.MANAGER,
-        )
-    return False
-
-
 def _ticket_where(ticket):
     if ticket.room_id:
         return f"Room {ticket.room.number}"
@@ -110,6 +85,7 @@ def _user_label(user):
 
 
 @require_GET
+@property_permission(can_access_maintenance)
 def ticket_panel(request):
     property = get_active_property(request)
     ticket_id = request.GET.get("id")
@@ -122,7 +98,7 @@ def ticket_panel(request):
         pk=ticket_id,
         property=property,
     )
-    can_fix = _can_fix(request, property)
+    user_can_fix = can_fix(request, property)
     from django.db.models import Sum
     from django.db.models.functions import Coalesce
 
@@ -131,7 +107,7 @@ def ticket_panel(request):
     )["t"]
 
     if action == "close":
-        if not can_fix or not ticket.is_open:
+        if not user_can_fix or not ticket.is_open:
             return HttpResponseForbidden("Forbidden")
         return render(
             request,
@@ -141,7 +117,7 @@ def ticket_panel(request):
                 "ticket_where": _ticket_where(ticket),
                 "today": timezone.localdate(),
                 "payees": exp_svc.payee_suggestions(property),
-                "can_fix": can_fix,
+                "can_fix": user_can_fix,
             },
         )
 
@@ -151,17 +127,16 @@ def ticket_panel(request):
         {
             "ticket": ticket,
             "ticket_where": _ticket_where(ticket),
-            "can_fix": can_fix,
+            "can_fix": user_can_fix,
             "repair_cost": cost,
         },
     )
 
 
 @require_POST
+@property_permission(can_fix)
 def ticket_close(request, pk):
     property = get_active_property(request)
-    if not _can_fix(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     ticket = get_object_or_404(
         MaintenanceTicket, pk=pk, property=property, is_open=True
@@ -246,6 +221,7 @@ def ticket_close(request, pk):
     return redirect("maintenance:tickets_list")
 
 
+@property_permission(can_fix)
 def ticket_create(request):
     prop = PropertyShellMixin()
     prop.request = request

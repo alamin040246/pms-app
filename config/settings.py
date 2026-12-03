@@ -119,6 +119,10 @@ TIME_ZONE = 'Asia/Dhaka'
 
 AUTH_USER_MODEL = 'accounts.User'
 
+LOGIN_URL = 'accounts:login'
+LOGIN_REDIRECT_URL = 'accounts:home'
+LOGOUT_REDIRECT_URL = 'accounts:login'
+
 USE_I18N = True
 
 USE_TZ = True

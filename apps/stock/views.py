@@ -12,6 +12,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
+from apps.accounts.decorators import property_permission
+from apps.accounts.services.permissions import can_inv_edit
 from apps.accounts.views.nav import shell_context
 from apps.audit.utils import record_event
 from apps.inventory.services.property_context import get_active_property
@@ -96,33 +98,6 @@ def _shell(request, page_title, page_subtitle="", active_id="stock-items"):
 
 def _is_htmx(request):
     return request.headers.get("HX-Request") == "true"
-
-
-def _can_buy(request, property):
-    from django.conf import settings
-
-    from apps.accounts.models import BuiltinRole, PropertyMembership
-
-    membership = None
-    if request.user.is_authenticated:
-        membership = (
-            PropertyMembership.objects.filter(
-                property=property,
-                user=request.user,
-                is_active=True,
-            )
-            .select_related("custom_role")
-            .first()
-        )
-    if membership is None and settings.DEBUG:
-        return True
-    if not membership:
-        return False
-    return membership.custom_role is not None or membership.builtin_role in [
-        BuiltinRole.ADMIN,
-        BuiltinRole.MANAGER,
-        BuiltinRole.FRONTDESK,
-    ]
 
 
 def _user_label(user):
@@ -297,10 +272,10 @@ def _build_list_context(request, property, tab):
     kit_nights = request.GET.get("nights", "1")
     kit_edit = request.GET.get("kit_edit") == "1"
 
-    can_buy = _can_buy(request, property)
+    user_can_inv_edit = can_inv_edit(request, property)
     ctx = {
         "active_tab": tab,
-        "can_buy": can_buy,
+        "can_buy": user_can_inv_edit,
         "item_types": StockItemType.choices,
         "item_type_filter": item_type_filter,
         "search_filter": search_filter,
@@ -389,6 +364,7 @@ def _stock_page(request, section):
 
 
 @require_GET
+@property_permission(can_inv_edit)
 def stock_index(request):
     section = request.GET.get("tab", "items")
     if section not in STOCK_PAGES:
@@ -399,6 +375,7 @@ def stock_index(request):
 
 
 @require_GET
+@property_permission(can_inv_edit)
 def stock_items(request):
     property = get_active_property(request)
     if _is_htmx(request):
@@ -411,21 +388,25 @@ def stock_items(request):
 
 
 @require_GET
+@property_permission(can_inv_edit)
 def stock_purchases(request):
     return _stock_page(request, "purchases")
 
 
 @require_GET
+@property_permission(can_inv_edit)
 def stock_suppliers(request):
     return _stock_page(request, "suppliers")
 
 
 @require_GET
+@property_permission(can_inv_edit)
 def stock_amenities(request):
     return _stock_page(request, "kit")
 
 
 @require_GET
+@property_permission(can_inv_edit)
 def stock_history(request):
     return _stock_page(request, "history")
 
@@ -437,14 +418,14 @@ def _stock_item_panel(request):
     sub_tab = request.GET.get("tab", "")
     action = request.GET.get("action", "")
     partial = request.GET.get("partial") == "1"
-    can_buy = _can_buy(request, property)
+    user_can_inv_edit = can_inv_edit(request, property)
 
     if is_new:
         default_type = request.GET.get("item_type", StockItemType.SUPPLY)
         if default_type not in dict(StockItemType.choices):
             default_type = StockItemType.SUPPLY
         ctx = item_form_sheet_context(property, default_item_type=default_type)
-        ctx["can_buy"] = can_buy
+        ctx["can_buy"] = user_can_inv_edit
         return render(request, "stock/_item_panel_new.html", ctx)
     if action == "count" or (not object_id and request.GET.get("mode") == "count"):
         items = StockItem.objects.filter(property=property).order_by("name")
@@ -453,7 +434,7 @@ def _stock_item_panel(request):
             request,
             "stock/_count_panel.html",
             {
-                "can_buy": can_buy,
+                "can_buy": user_can_inv_edit,
                 "items": items,
                 "prefill_item_id": prefill,
             },
@@ -505,7 +486,7 @@ def _stock_item_panel(request):
             {
                 "item": item,
                 "movements": movements,
-                "can_buy": can_buy,
+                "can_buy": user_can_inv_edit,
                 "on_way": on_way,
                 "last_line": last_line,
                 "deficit": deficit,
@@ -518,6 +499,7 @@ def _stock_item_panel(request):
 
 
 @require_GET
+@property_permission(can_inv_edit)
 def stock_panel(request):
     if not _is_htmx(request):
         panel_type = request.GET.get("type") or "items"
@@ -541,7 +523,7 @@ def stock_panel(request):
     sub_tab = request.GET.get("tab", "")
     action = request.GET.get("action", "")
     partial = request.GET.get("partial") == "1"
-    can_buy = _can_buy(request, property)
+    user_can_inv_edit = can_inv_edit(request, property)
 
     if panel_type == "item":
         return _stock_item_panel(request)
@@ -557,7 +539,7 @@ def stock_panel(request):
                 request,
                 "stock/_purchase_panel_new.html",
                 {
-                    "can_buy": can_buy,
+                    "can_buy": user_can_inv_edit,
                     "suppliers": suppliers,
                     "stock_items": items,
                     "prefill_item_id": prefill_item,
@@ -576,7 +558,7 @@ def stock_panel(request):
                     "stock/_receive_panel.html",
                     {
                         "purchase": purchase,
-                        "can_buy": can_buy,
+                        "can_buy": user_can_inv_edit,
                         "today": date.today(),
                     },
                 )
@@ -591,7 +573,7 @@ def stock_panel(request):
                 "stock/_purchase_panel.html",
                 {
                     "purchase": purchase,
-                    "can_buy": can_buy,
+                    "can_buy": user_can_inv_edit,
                     "today": date.today(),
                     "panel_sub_tab": sub_tab or "lines",
                 },
@@ -602,7 +584,7 @@ def stock_panel(request):
             return render(
                 request,
                 "stock/_supplier_panel_new.html",
-                {"can_buy": can_buy},
+                {"can_buy": user_can_inv_edit},
             )
         if object_id:
             supplier = get_object_or_404(Supplier, id=object_id, property=property)
@@ -611,7 +593,7 @@ def stock_panel(request):
                 "stock/_supplier_panel.html",
                 {
                     "supplier": supplier,
-                    "can_buy": can_buy,
+                    "can_buy": user_can_inv_edit,
                 },
             )
 
@@ -676,13 +658,9 @@ def _render_item_panel_detail(request, property, item, *, form_error=None, form_
 
 
 @require_POST
+@property_permission(can_inv_edit)
 def item_create(request):
     property = get_active_property(request)
-    if not _can_buy(request, property):
-        if _is_htmx(request):
-            return HttpResponseForbidden("Forbidden")
-        messages.error(request, "You do not have permission to add items.")
-        return redirect("stock:items")
 
     data, err = validate_item_form(request.POST, property)
     ctx = item_form_sheet_context(
@@ -715,10 +693,9 @@ def item_create(request):
 
 
 @require_POST
+@property_permission(can_inv_edit)
 def item_update(request):
     property = get_active_property(request)
-    if not _can_buy(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     item = get_object_or_404(StockItem, pk=request.POST.get("item_id"), property=property)
     data, err = validate_item_form(request.POST, property)
@@ -752,10 +729,9 @@ def item_update(request):
 
 
 @require_http_methods(["GET", "POST"])
+@property_permission(can_inv_edit)
 def item_count(request):
     property = get_active_property(request)
-    if not _can_buy(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     items = StockItem.objects.filter(property=property).order_by("name")
 
@@ -818,10 +794,9 @@ def item_count(request):
 
 
 @require_POST
+@property_permission(can_inv_edit)
 def supplier_create(request):
     property = get_active_property(request)
-    if not _can_buy(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     name = (request.POST.get("name") or "").strip()
     ctx = {"can_buy": True, "form_values": request.POST}
@@ -850,10 +825,9 @@ def supplier_create(request):
 
 
 @require_POST
+@property_permission(can_inv_edit)
 def supplier_update(request, pk):
     property = get_active_property(request)
-    if not _can_buy(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     supplier = get_object_or_404(Supplier, pk=pk, property=property)
     name = (request.POST.get("name") or "").strip()
@@ -875,10 +849,9 @@ def supplier_update(request, pk):
 
 
 @require_POST
+@property_permission(can_inv_edit)
 def purchase_create(request):
     property = get_active_property(request)
-    if not _can_buy(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     supplier_id = request.POST.get("supplier_id")
     order_raw = str(date.today())
@@ -1026,10 +999,9 @@ def purchase_create(request):
 
 
 @require_http_methods(["GET", "POST"])
+@property_permission(can_inv_edit)
 def purchase_receive(request, pk):
     property = get_active_property(request)
-    if not _can_buy(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     purchase = get_object_or_404(Purchase, id=pk, property=property)
     if purchase.is_voided:
@@ -1106,10 +1078,9 @@ def purchase_receive(request, pk):
 
 
 @require_POST
+@property_permission(can_inv_edit)
 def purchase_pay(request, pk):
     property = get_active_property(request)
-    if not _can_buy(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     purchase = get_object_or_404(Purchase, id=pk, property=property)
     if purchase.is_paid or purchase.is_voided:
@@ -1143,10 +1114,9 @@ def purchase_pay(request, pk):
 
 
 @require_POST
+@property_permission(can_inv_edit)
 def kit_update(request):
     property = get_active_property(request)
-    if not _can_buy(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     amenities = StockItem.objects.filter(
         property=property, item_type=StockItemType.AMENITY

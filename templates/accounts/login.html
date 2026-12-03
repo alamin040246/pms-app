@@ -1,0 +1,49 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'accounts/css/auth.css' %}">
+  <link rel="stylesheet" href="{% static 'accounts/css/forms.css' %}">
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <div class="auth-card">
+      <header class="auth-brand">
+        <h1 class="auth-brand__title">Sign in</h1>
+        <p class="auth-brand__tagline">Use your work email and password to open the workspace.</p>
+      </header>
+
+      {% if form.non_field_errors %}
+        <ul class="auth-errors">
+          {% for error in form.non_field_errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <form method="post" action="{% url 'accounts:login' %}" class="form-stack auth-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% for field in form %}
+          <div class="field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+              <ul class="auth-field-errors">
+                {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn primary big">Sign in</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

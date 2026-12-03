@@ -9,7 +9,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.accounts.models import BuiltinRole, PropertyMembership
+from apps.accounts.decorators import property_permission
+from apps.accounts.services.permissions import can_spend
 from apps.accounts.views.nav import shell_context
 from apps.analytics.services.periods import resolve_period
 from apps.finance.models import Expense, ExpenseCategory, ExpenseHistory
@@ -19,34 +20,6 @@ from apps.inventory.services.property_context import get_active_property
 
 def _is_htmx(request):
     return request.headers.get("HX-Request") == "true"
-
-
-def _can_spend(request, property):
-    from django.conf import settings
-
-    membership = None
-    if request.user.is_authenticated:
-        membership = (
-            PropertyMembership.objects.filter(
-                property=property,
-                user=request.user,
-                is_active=True,
-            )
-            .select_related("custom_role")
-            .first()
-        )
-    if membership is None and settings.DEBUG:
-        return True
-    if not membership:
-        return False
-    if membership.can_spend:
-        return True
-    if membership.custom_role is None:
-        return membership.builtin_role in (
-            BuiltinRole.ADMIN,
-            BuiltinRole.MANAGER,
-        )
-    return False
 
 
 def _parse_date(raw: str) -> date | None:
@@ -143,18 +116,19 @@ def _build_summary_context(request, property, params):
 
 
 @require_GET
+@property_permission(can_spend)
 def expenses_index(request):
     property = get_active_property(request)
     params = _list_params(request)
-    can_spend = _can_spend(request, property)
+    user_can_spend = can_spend(request, property)
 
     if _is_htmx(request):
         if params["tab"] == "summary":
             ctx = _build_summary_context(request, property, params)
-            ctx["can_spend"] = can_spend
+            ctx["can_spend"] = user_can_spend
             return render(request, "finance/expenses/_summary.html", ctx)
         ctx = _build_list_context(request, property, params)
-        ctx["can_spend"] = can_spend
+        ctx["can_spend"] = user_can_spend
         return render(request, "finance/expenses/_tab_body.html", ctx)
 
     ctx = _expense_shell(request, property)
@@ -163,7 +137,7 @@ def expenses_index(request):
         ctx.update(_build_summary_context(request, property, params))
     ctx.update(
         {
-            "can_spend": can_spend,
+            "can_spend": user_can_spend,
             "panel_url": reverse("finance:expense_panel"),
             "page_url": reverse("finance:expenses"),
             "payees": exp_svc.payee_suggestions(property),
@@ -173,22 +147,21 @@ def expenses_index(request):
 
 
 @require_GET
+@property_permission(can_spend)
 def expense_panel(request):
     property = get_active_property(request)
-    can_spend = _can_spend(request, property)
+    user_can_spend = can_spend(request, property)
     is_new = request.GET.get("new") == "1"
     expense_id = request.GET.get("id")
     action = request.GET.get("action", "")
 
     if is_new:
-        if not can_spend:
-            return HttpResponseForbidden("Forbidden")
         today = timezone.localdate()
         return render(
             request,
             "finance/expenses/_new_sheet.html",
             {
-                "can_spend": can_spend,
+                "can_spend": user_can_spend,
                 "categories": ExpenseCategory.choices,
                 "today": today,
                 "default_due": today + timedelta(days=15),
@@ -209,21 +182,19 @@ def expense_panel(request):
     )
 
     if action == "pay":
-        if not can_spend or expense.is_paid:
+        if expense.is_paid:
             return HttpResponseForbidden("Forbidden")
         return render(
             request,
             "finance/expenses/_pay_sheet.html",
-            {"expense": expense, "can_spend": can_spend},
+            {"expense": expense, "can_spend": user_can_spend},
         )
 
     if action == "void":
-        if not can_spend:
-            return HttpResponseForbidden("Forbidden")
         return render(
             request,
             "finance/expenses/_void_sheet.html",
-            {"expense": expense, "can_spend": can_spend},
+            {"expense": expense, "can_spend": user_can_spend},
         )
 
     sub_tab = request.GET.get("tab", "detail")
@@ -232,17 +203,16 @@ def expense_panel(request):
         "finance/expenses/_panel.html",
         {
             "expense": expense,
-            "can_spend": can_spend,
+            "can_spend": user_can_spend,
             "sub_tab": sub_tab,
         },
     )
 
 
 @require_POST
+@property_permission(can_spend)
 def expense_create(request):
     property = get_active_property(request)
-    if not _can_spend(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     category = (request.POST.get("category") or "").strip()
     if category not in dict(ExpenseCategory.choices):
@@ -303,10 +273,9 @@ def expense_create(request):
 
 
 @require_POST
+@property_permission(can_spend)
 def expense_pay(request, pk):
     property = get_active_property(request)
-    if not _can_spend(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     expense = get_object_or_404(
         Expense, pk=pk, property=property, is_voided=False
@@ -334,10 +303,9 @@ def expense_pay(request, pk):
 
 
 @require_POST
+@property_permission(can_spend)
 def expense_void(request, pk):
     property = get_active_property(request)
-    if not _can_spend(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     expense = get_object_or_404(
         Expense, pk=pk, property=property, is_voided=False
@@ -357,10 +325,9 @@ def expense_void(request, pk):
 
 
 @require_POST
+@property_permission(can_spend)
 def expense_update(request, pk):
     property = get_active_property(request)
-    if not _can_spend(request, property):
-        return HttpResponseForbidden("Forbidden")
 
     expense = get_object_or_404(
         Expense, pk=pk, property=property, is_voided=False

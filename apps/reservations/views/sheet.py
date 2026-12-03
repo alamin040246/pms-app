@@ -18,7 +18,11 @@ from apps.reservations.services.folio import (
     record_folio_payment,
     reservation_nights,
 )
-from apps.reservations.services.permissions import can_edit_reservation
+from apps.accounts.decorators import property_permission
+from apps.accounts.services.permissions import (
+    can_edit_reservation,
+    can_view_reservation_sheet,
+)
 from apps.reservations.services.stay import StayActionError, check_in_reservation, check_out_reservation
 from apps.reservations.views.mixins import PropertyShellMixin
 
@@ -143,6 +147,7 @@ def _sheet_htmx_response(
 
 
 @require_GET
+@property_permission(can_view_reservation_sheet)
 def reservation_sheet(request, pk: int):
     mixin = PropertyShellMixin()
     mixin.request = request
@@ -162,12 +167,11 @@ def reservation_sheet(request, pk: int):
 
 
 @require_GET
+@property_permission(can_edit_reservation)
 def payment_modal(request, pk: int):
     mixin = PropertyShellMixin()
     mixin.request = request
     property = mixin.get_property()
-    if not can_edit_reservation(request, property):
-        return HttpResponseForbidden()
 
     reservation = get_object_or_404(
         Reservation.objects.select_related("guest"),
@@ -185,12 +189,11 @@ def payment_modal(request, pk: int):
 
 
 @require_POST
+@property_permission(can_edit_reservation)
 def record_payment(request, pk: int):
     mixin = PropertyShellMixin()
     mixin.request = request
     property = mixin.get_property()
-    if not can_edit_reservation(request, property):
-        return HttpResponseForbidden()
 
     reservation = get_object_or_404(
         Reservation.objects.select_related("guest", "room", "room_type").prefetch_related(
@@ -230,12 +233,11 @@ def record_payment(request, pk: int):
 
 
 @require_POST
+@property_permission(can_edit_reservation)
 def check_in(request, pk: int):
     mixin = PropertyShellMixin()
     mixin.request = request
     property = mixin.get_property()
-    if not can_edit_reservation(request, property):
-        return HttpResponseForbidden()
 
     reservation = get_object_or_404(
         Reservation.objects.select_related("guest", "room", "room_type").prefetch_related(
@@ -269,12 +271,11 @@ def check_in(request, pk: int):
 
 
 @require_POST
+@property_permission(can_edit_reservation)
 def check_out(request, pk: int):
     mixin = PropertyShellMixin()
     mixin.request = request
     property = mixin.get_property()
-    if not can_edit_reservation(request, property):
-        return HttpResponseForbidden()
 
     reservation = get_object_or_404(
         Reservation.objects.select_related("guest", "room", "room_type").prefetch_related(

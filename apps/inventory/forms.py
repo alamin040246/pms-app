@@ -75,12 +75,12 @@ class RoomUpdateForm(forms.ModelForm):
 class RoomTypeCreateForm(forms.ModelForm):
     class Meta:
         model = RoomType
-        fields = ("name", "max_occupancy", "base_rate", "description", "code")
+        fields = ("name", "max_occupancy", "base_rate", "description")
         widgets = {
             "name": forms.TextInput(attrs={"class": "inp"}),
             "max_occupancy": forms.NumberInput(attrs={"class": "inp num-inp", "min": 1}),
             "base_rate": forms.NumberInput(
-                attrs={"class": "inp num-inp", "min": 1, "step": "100"}
+                attrs={"class": "inp num-inp", "step": "any", "inputmode": "decimal"}
             ),
             "description": forms.Textarea(
                 attrs={
@@ -89,7 +89,6 @@ class RoomTypeCreateForm(forms.ModelForm):
                     "placeholder": "e.g. Two single beds, garden view, 24 m²",
                 }
             ),
-            "code": forms.HiddenInput(),
         }
 
     def __init__(self, *args, property=None, **kwargs):
@@ -97,7 +96,7 @@ class RoomTypeCreateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["name"].widget.attrs["placeholder"] = "e.g. Premier Twin"
         self.fields["base_rate"].widget.attrs.update(
-            {"min": "1", "step": "100", "class": "inp num-inp"}
+            {"step": "any", "inputmode": "decimal", "class": "inp num-inp"}
         )
 
     def clean_name(self):
@@ -120,8 +119,13 @@ class RoomTypeCreateForm(forms.ModelForm):
     def save(self, commit=True):
         rt = super().save(commit=False)
         rt.property = self.property
-        if not rt.code:
-            rt.code = f"T{RoomType.objects.filter(property=self.property).count() + 1}"
+        if not rt.pk and not (rt.code or "").strip():
+            n = RoomType.objects.filter(property=self.property).count() + 1
+            code = f"T{n}"
+            while RoomType.objects.filter(property=self.property, code=code).exists():
+                n += 1
+                code = f"T{n}"
+            rt.code = code
         if commit:
             rt.save()
         return rt
@@ -170,7 +174,7 @@ class RoomTypeRateForm(forms.Form):
         decimal_places=2,
         max_digits=12,
         widget=forms.NumberInput(
-            attrs={"class": "inp num-inp", "min": 1, "step": 100}
+            attrs={"class": "inp num-inp", "step": "any", "inputmode": "decimal"}
         ),
     )
     reason = forms.CharField(

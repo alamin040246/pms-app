@@ -6,7 +6,8 @@ from django.views.decorators.http import require_http_methods
 from apps.audit.utils import record_event
 from apps.inventory.forms import ChargeCatalogPriceForm
 from apps.inventory.models import ChargeCatalog, ChargeGroup
-from apps.inventory.services.permissions import can_rate_override
+from apps.accounts.decorators import property_permission
+from apps.inventory.services.permissions import can_manage_rooms, can_rate_override
 from apps.inventory.views.mixins import PropertyShellMixin
 
 
@@ -23,6 +24,7 @@ def _money(val):
 
 
 @require_http_methods(["GET", "POST"])
+@property_permission(can_manage_rooms)
 def room_charges(request):
     mixin = PropertyShellMixin()
     mixin.request = request

@@ -94,7 +94,7 @@
                     <div class="row2">
                       <div class="field">
                         <label for="rate_base_{{ item.room_type.pk }}">New base rate</label>
-                        <input type="number" name="base_rate" id="rate_base_{{ item.room_type.pk }}" class="inp num-inp" min="1" step="100" value="{{ item.rate_form.base_rate.value|default:item.room_type.base_rate }}" required>
+                        <input type="number" name="base_rate" id="rate_base_{{ item.room_type.pk }}" class="inp num-inp" step="any" inputmode="decimal" value="{{ item.rate_form.base_rate.value|default:item.room_type.base_rate }}" required>
                         {% for err in item.rate_form.base_rate.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
                       </div>
                       <div class="field">
@@ -173,7 +173,7 @@
               </div>
               <div class="field">
                 <label for="id_base_rate">Base rate per night</label>
-                <input type="number" name="base_rate" id="id_base_rate" class="inp num-inp" min="1" step="100" value="{{ create_form.base_rate.value|default:'' }}" required placeholder="0">
+                <input type="number" name="base_rate" id="id_base_rate" class="inp num-inp" step="any" inputmode="decimal" value="{{ create_form.base_rate.value|default:'' }}" required placeholder="e.g. 5500">
                 {% for err in create_form.base_rate.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
               </div>
             </div>
@@ -182,7 +182,6 @@
               <textarea name="description" id="id_description" class="inp" rows="2" placeholder="e.g. Two single beds, garden view, 24 m²">{{ create_form.description.value|default:'' }}</textarea>
               {% for err in create_form.description.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
             </div>
-            <input type="hidden" name="code" value="">
             {% if create_form.non_field_errors %}
               {% for err in create_form.non_field_errors %}
                 <p class="field-error">{{ err }}</p>

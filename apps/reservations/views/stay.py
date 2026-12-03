@@ -3,9 +3,11 @@ from django.urls import reverse
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
 
+from apps.accounts.decorators import property_permission
+from apps.accounts.services.permissions import can_book
 from apps.inventory.services.permissions import can_rate_override
 from apps.reservations.models import BookingSource
-from apps.reservations.services.permissions import can_book, can_edit_reservation
+from apps.reservations.services.permissions import can_edit_reservation
 from apps.reservations.services.stay_lists import build_stay_panel, today_local
 from apps.reservations.views.mixins import PropertyShellMixin
 
@@ -59,6 +61,7 @@ def _panel_context(request, property, *, for_partial: bool = False):
 
 
 @require_GET
+@property_permission(can_book)
 def stay_panel(request):
     mixin = PropertyShellMixin()
     mixin.request = request
@@ -72,6 +75,7 @@ def stay_panel(request):
 
 @ensure_csrf_cookie
 @require_GET
+@property_permission(can_book)
 def stay_management(request):
     mixin = PropertyShellMixin()
     mixin.active_nav_id = "stay"

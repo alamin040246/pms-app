@@ -6,6 +6,7 @@ from django.views.decorators.http import require_http_methods
 from apps.audit.utils import record_event
 from apps.inventory.forms import RoomTypeCreateForm, RoomTypeEditForm, RoomTypeRateForm
 from apps.inventory.models import Room, RoomType
+from apps.accounts.decorators import property_permission
 from apps.inventory.services.permissions import can_manage_rooms, can_rate_override
 from apps.inventory.views.mixins import PropertyShellMixin
 
@@ -17,6 +18,7 @@ def _shell(request):
 
 
 @require_http_methods(["GET", "POST"])
+@property_permission(can_manage_rooms)
 def room_types(request):
     mixin = PropertyShellMixin()
     mixin.request = request
@@ -51,6 +53,7 @@ def room_types(request):
                 messages.success(request, f"{rt.name} added.")
                 return redirect("inventory:room_types")
             open_add_sheet = True
+            messages.error(request, "Fix the errors below and try again.")
         elif action == "edit":
             if not can_edit:
                 return HttpResponseForbidden()
