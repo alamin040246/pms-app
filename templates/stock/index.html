@@ -3,14 +3,14 @@
 
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
-  <link rel="stylesheet" href="{% static 'stock/css/stock.css' %}?v=20260330">
+  <link rel="stylesheet" href="{% static 'stock/css/stock.css' %}?v=20260403l">
   <script src="{% static 'reservations/js/htmx.min.js' %}" defer></script>
   <script src="{% static 'inventory/js/sheets.js' %}" defer></script>
-  <script src="{% static 'stock/js/stock.js' %}?v=20260401" defer></script>
+  <script src="{% static 'stock/js/stock.js' %}?v=20260403l" defer></script>
 {% endblock %}
 
 {% block content %}
-  <div class="stock-page">
+  <div class="stock-page" data-stock-panel-url="{{ stock_panel_url }}">
     <form
       class="toolbar stock-list-toolbar"
       method="get"
@@ -90,9 +90,9 @@
         <button type="button" class="btn sm" hx-get="{% url 'stock:items' %}?mode=count" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false">Count stock</button>
         <button type="button" class="btn sm primary" hx-get="{% url 'stock:items' %}?new=1" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false">+ Add item</button>
       {% elif active_tab == "purchases" and can_buy %}
-        <button type="button" class="btn sm primary" hx-get="{% url 'stock:panel' %}?type=purchase&amp;new=1" hx-target="#stock-sheet-inner" hx-swap="innerHTML">+ Record purchase</button>
+        <button type="button" class="btn sm primary" hx-get="{% url 'stock:panel' %}?type=purchase&amp;new=1" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false">+ Record purchase</button>
       {% elif active_tab == "suppliers" and can_buy %}
-        <button type="button" class="btn sm primary" hx-get="{% url 'stock:panel' %}?type=supplier&amp;new=1" hx-target="#stock-sheet-inner" hx-swap="innerHTML">+ Add supplier</button>
+        <button type="button" class="btn sm primary" hx-get="{% url 'stock:panel' %}?type=supplier&amp;new=1" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false">+ Add supplier</button>
       {% elif active_tab == "kit" and can_buy %}
         <button type="button" class="btn sm" id="kitEditBtn">Edit rules</button>
         <button type="button" class="btn sm" hx-get="{% url 'stock:items' %}?new=1&amp;item_type=amenity" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false">+ Add amenity</button>

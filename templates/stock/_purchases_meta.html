@@ -1,0 +1,16 @@
+{% load inventory_ui %}
+<div class="stock-po-meta">
+  <span class="stock-po-meta-count">{{ count }} purchase{{ count|pluralize }}</span>
+  {% if count %}
+    <span class="stock-po-meta-sep" aria-hidden="true">·</span>
+    <span class="stock-po-meta-total">{{ grand_total|money_bdt }} total</span>
+  {% endif %}
+  {% if owed_total > 0 %}
+    <span class="stock-po-meta-sep" aria-hidden="true">·</span>
+    <span class="stock-po-meta-owed">{{ owed_total|money_bdt }} unpaid</span>
+  {% endif %}
+  {% if open_recv %}
+    <span class="stock-po-meta-sep" aria-hidden="true">·</span>
+    <span class="stock-po-meta-open">{{ open_recv }} to receive</span>
+  {% endif %}
+</div>

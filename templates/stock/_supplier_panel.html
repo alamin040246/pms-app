@@ -44,6 +44,6 @@
 
 {% if can_buy %}
 <footer class="sheet-foot">
-  <button type="button" class="btn primary" hx-get="{% url 'stock:panel' %}?type=purchase&amp;new=1&amp;sup={{ supplier.id }}" hx-target="#stock-sheet-inner" hx-swap="innerHTML">Record purchase</button>
+  <button type="button" class="btn primary" hx-get="{% url 'stock:panel' %}?type=purchase&amp;new=1&amp;sup={{ supplier.id }}" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false">Record purchase</button>
 </footer>
 {% endif %}

@@ -3,7 +3,7 @@
   <ul class="small" style="list-style:none;padding:0;margin:0;">
     {% for p in purchases %}
       <li style="padding:8px 0;border-bottom:1px solid var(--border);">
-        <button type="button" class="btn sm ghost" style="padding:0;height:auto;" hx-get="{% url 'stock:panel' %}?type=purchase&amp;id={{ p.id }}" hx-target="#stock-sheet-inner" hx-swap="innerHTML">
+        <button type="button" class="btn sm ghost" style="padding:0;height:auto;" hx-get="{% url 'stock:panel' %}?type=purchase&amp;id={{ p.id }}" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false">
           <span class="strong">{{ p.number }}</span>
         </button>
         <span class="muted">{{ p.order_date|date:"M d, Y" }} · {{ p.lines.all|sum_line_total|money_bdt }}{% if not p.is_paid %} · unpaid{% endif %}</span>

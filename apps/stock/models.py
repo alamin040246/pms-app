@@ -196,6 +196,11 @@ class Purchase(models.Model):
         blank=True,
     )
     is_voided = models.BooleanField(default=False)
+    bill_no = models.CharField(max_length=100, blank=True)
+    bill_attachment = models.FileField(
+        upload_to='purchases/%Y/%m/',
+        blank=True,
+    )
 
     class Meta:
         unique_together = [('property', 'number')]

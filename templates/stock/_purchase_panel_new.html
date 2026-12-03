@@ -1,83 +1,174 @@
 {% load bedlu_ui %}
-<div class="sheet-head">
+<div class="sheet-head stock-purchase-head">
   <div class="sheet-top">
-    <h2 class="sheet-title" id="stock-sheet-title">Record purchase</h2>
+    <h2 class="sheet-title" id="stock-sheet-title">What did you buy?</h2>
     <span class="sp"></span>
     <button type="button" class="btn sm icon ghost" data-close-stock-sheet aria-label="Close">×</button>
   </div>
-  <p class="sheet-lead muted">PO number is assigned automatically.</p>
+  <p class="sheet-lead muted">Stock goes up when the order is received.</p>
 </div>
 
-<form method="post" action="{% url 'stock:purchase_create' %}" class="sheet-form" hx-post="{% url 'stock:purchase_create' %}" hx-target="#stock-sheet-inner" hx-swap="innerHTML">
+<form
+  method="post"
+  action="{% url 'stock:purchase_create' %}"
+  class="sheet-form stock-purchase-form"
+  enctype="multipart/form-data"
+  hx-post="{% url 'stock:purchase_create' %}"
+  hx-encoding="multipart/form-data"
+  hx-target="#stock-sheet-inner"
+  hx-swap="innerHTML"
+  id="stock-purchase-form"
+>
   {% csrf_token %}
-  <section class="sheet-body form-stack">
-    {% if form_error %}<p class="field-error">{{ form_error }}</p>{% endif %}
+  <input type="hidden" name="receive_now" value="{% if receive_now %}1{% else %}0{% endif %}">
+  <input type="hidden" name="pay_now" value="{% if pay_now %}1{% else %}0{% endif %}">
+  <input type="hidden" name="pay_method" value="{{ pay_method|default:'cash' }}">
+
+  <section class="sheet-body stock-purchase-body">
+    {% if form_error %}
+      <p class="field-error" role="alert">{{ form_error }}</p>
+    {% endif %}
+
     <label class="field">
       <span class="flabel">Supplier</span>
-      <select name="supplier_id" class="inp" required>
-        <option value="">Select supplier</option>
+      <select name="supplier_id" class="inp" required data-stock-supplier>
+        <option value="">Choose supplier…</option>
         {% for s in suppliers %}
-          <option value="{{ s.id }}" {% if prefill_supplier_id == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+          <option value="{{ s.id }}" {% if prefill_supplier_id == s.id|stringformat:"s" or form_values.supplier_id == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
         {% endfor %}
       </select>
     </label>
-    <div class="row2">
-      <label class="field">
-        <span class="flabel">Order date</span>
-        <input type="date" name="order_date" class="inp" value="{{ form_values.order_date|default:today|date:'Y-m-d' }}">
-      </label>
-      <label class="field">
-        <span class="flabel">Expected delivery</span>
-        <input type="date" name="expected_date" class="inp" value="{{ form_values.expected_date|default:'' }}">
-      </label>
+
+    <div class="stock-suggest" data-stock-low hidden>
+      <p data-stock-low-text></p>
+      <button type="button" class="btn sm" data-stock-add-low>Add it</button>
     </div>
 
-    <p class="flabel" style="margin-top:8px;">Line items</p>
-    <div id="stock-purchase-lines" class="stock-line-rows" data-next-index="1">
-      <div class="stock-line-row">
-        <label class="field">
-          <span class="visually-hidden">Item</span>
-          <select name="line_item_0" class="inp sm" required>
-            <option value="">Item</option>
-            {% for i in stock_items %}
-              <option value="{{ i.id }}" {% if prefill_item_id == i.id|stringformat:"s" %}selected{% endif %}>{{ i.name }}</option>
-            {% endfor %}
-          </select>
-        </label>
-        <label class="field">
-          <span class="visually-hidden">Qty</span>
-          <input name="line_qty_0" class="inp sm num-inp" type="number" step="0.01" min="0.01" placeholder="Qty" required>
-        </label>
-        <label class="field">
-          <span class="visually-hidden">Unit cost</span>
-          <input name="line_cost_0" class="inp sm num-inp" type="number" step="0.01" min="0" placeholder="Cost" required>
-        </label>
+    <div class="stock-po-lines" role="group" aria-label="Line items">
+      <div class="stock-po-head" aria-hidden="true">
+        <span>Item</span>
+        <span class="num">Qty</span>
+        <span class="num">Price each</span>
+        <span class="num">Total</span>
         <span></span>
-        <button type="button" class="btn sm ghost" data-stock-remove-line aria-label="Remove line">×</button>
+      </div>
+      <div id="stock-purchase-lines" class="stock-po-lines-body" data-next-index="1">
+        <div class="stock-line-row">
+          <div class="stock-line-item">
+            <select name="line_item_0" class="inp" data-stock-line-item aria-label="Item">
+              <option value="">Select item…</option>
+              {% for i in stock_items %}
+                <option
+                  value="{{ i.id }}"
+                  data-unit="{{ i.get_unit_display }}"
+                  data-qty="{{ i.qty_on_hand }}"
+                  data-min="{{ i.reorder_level }}"
+                  data-supplier="{{ i.supplier_id|default:'' }}"
+                  data-name="{{ i.name }}"
+                  {% if prefill_item_id == i.id|stringformat:"s" or form_values.line_item_0 == i.id|stringformat:"s" %}selected{% endif %}
+                >{{ i.name }}</option>
+              {% endfor %}
+            </select>
+            <p class="stock-line-hint" data-stock-line-hint></p>
+          </div>
+          <input name="line_qty_0" class="inp num-inp" type="number" step="0.01" min="0.01" placeholder="Qty" data-stock-line-qty aria-label="Quantity" value="{{ form_values.line_qty_0|default:'' }}">
+          <input name="line_cost_0" class="inp num-inp" type="number" step="0.01" min="0" placeholder="Price" data-stock-line-cost aria-label="Price each" value="{{ form_values.line_cost_0|default:'' }}">
+          <span class="stock-line-total num" data-stock-line-total>—</span>
+          <button type="button" class="btn sm icon ghost" data-stock-remove-line aria-label="Remove line">×</button>
+        </div>
       </div>
     </div>
-    <button type="button" class="btn sm" data-stock-add-line>+ Add line</button>
+    <button type="button" class="btn sm ghost stock-add-line" data-stock-add-line>+ Add line</button>
+
+    <div class="stock-purchase-split">
+      <div class="field">
+        <span class="flabel">Delivery</span>
+        <div class="stock-seg" role="group" aria-label="Delivery">
+          <button type="button" class="stock-seg-btn {% if receive_now %}on{% endif %}" data-stock-seg="receive" data-value="1">Received now</button>
+          <button type="button" class="stock-seg-btn {% if not receive_now %}on{% endif %}" data-stock-seg="receive" data-value="0">Coming later</button>
+        </div>
+        <p class="stock-seg-note" data-stock-receive-note {% if not receive_now %}hidden{% endif %}>Stock goes up when you save.</p>
+        <label class="field stock-expected" data-stock-expected {% if receive_now %}hidden{% endif %}>
+          <span class="visually-hidden">Expected on</span>
+          <input type="date" name="expected_date" class="inp" value="{{ form_values.expected_date|default:'' }}" aria-label="Expected on">
+        </label>
+      </div>
+      <div class="field">
+        <span class="flabel">Payment</span>
+        <div class="stock-seg" role="group" aria-label="Payment">
+          <button type="button" class="stock-seg-btn {% if pay_now %}on{% endif %}" data-stock-seg="pay" data-value="1">Paid now</button>
+          <button type="button" class="stock-seg-btn {% if not pay_now %}on{% endif %}" data-stock-seg="pay" data-value="0">Pay later</button>
+        </div>
+        <div class="stock-pay-extra" data-stock-pay-extra {% if not pay_now %}hidden{% endif %}>
+          <div class="stock-seg" role="group" aria-label="Payment method">
+            <button type="button" class="stock-seg-btn {% if pay_method != 'bkash' %}on{% endif %}" data-stock-pay-method="cash">Cash</button>
+            <button type="button" class="stock-seg-btn {% if pay_method == 'bkash' %}on{% endif %}" data-stock-pay-method="bkash">bKash</button>
+          </div>
+          <input
+            type="text"
+            name="pay_txn"
+            class="inp"
+            placeholder="bKash TrxID"
+            value="{{ form_values.pay_txn|default:'' }}"
+            data-stock-pay-txn
+            {% if pay_method != 'bkash' %}hidden{% endif %}
+            autocomplete="off"
+          >
+        </div>
+      </div>
+    </div>
+
+    <div class="row2 stock-purchase-docs">
+      <label class="field">
+        <span class="flabel">Bill no. <span class="muted">(optional)</span></span>
+        <input
+          type="text"
+          name="bill_no"
+          class="inp mono"
+          value="{{ form_values.bill_no|default:'' }}"
+          autocomplete="off"
+          placeholder="Supplier invoice no."
+        >
+      </label>
+      <input type="file" name="bill_attachment" class="visually-hidden" accept="image/*,application/pdf" id="stock-bill-attachment" data-stock-bill-file>
+      <div class="field stock-bill-attach">
+        <span class="flabel">Bill attachment <span class="muted">(optional)</span></span>
+        <label class="stock-file-btn btn sm" for="stock-bill-attachment">Attach photo or PDF</label>
+        <span class="stock-file-name muted" data-stock-file-name hidden></span>
+      </div>
+    </div>
   </section>
-  <footer class="sheet-foot">
-    <button type="button" class="btn" data-close-stock-sheet>Cancel</button>
-    <span class="sp"></span>
-    <button type="submit" class="btn primary">Save purchase</button>
+
+  <footer class="sheet-foot stock-purchase-foot">
+    <div class="stock-purchase-total">
+      <span class="stock-purchase-total-label">Total</span>
+      <strong class="stock-purchase-total-amt" data-stock-purchase-total>৳ 0</strong>
+    </div>
+    <button type="submit" class="btn primary stock-purchase-save">Save purchase</button>
   </footer>
 </form>
 
 <template id="stock-purchase-line-template">
   <div class="stock-line-row">
-    <label class="field">
-      <select name="line_item___INDEX__" class="inp sm" required>
-        <option value="">Item</option>
+    <div class="stock-line-item">
+      <select name="line_item___INDEX__" class="inp" data-stock-line-item aria-label="Item">
+        <option value="">Select item…</option>
         {% for i in stock_items %}
-          <option value="{{ i.id }}">{{ i.name }}</option>
+          <option
+            value="{{ i.id }}"
+            data-unit="{{ i.get_unit_display }}"
+            data-qty="{{ i.qty_on_hand }}"
+            data-min="{{ i.reorder_level }}"
+            data-supplier="{{ i.supplier_id|default:'' }}"
+            data-name="{{ i.name }}"
+          >{{ i.name }}</option>
         {% endfor %}
       </select>
-    </label>
-    <input name="line_qty___INDEX__" class="inp sm num-inp" type="number" step="0.01" min="0.01" placeholder="Qty" required>
-    <input name="line_cost___INDEX__" class="inp sm num-inp" type="number" step="0.01" min="0" placeholder="Cost" required>
-    <span></span>
-    <button type="button" class="btn sm ghost" data-stock-remove-line aria-label="Remove line">×</button>
+      <p class="stock-line-hint" data-stock-line-hint></p>
+    </div>
+    <input name="line_qty___INDEX__" class="inp num-inp" type="number" step="0.01" min="0.01" placeholder="Qty" data-stock-line-qty aria-label="Quantity">
+    <input name="line_cost___INDEX__" class="inp num-inp" type="number" step="0.01" min="0" placeholder="Price" data-stock-line-cost aria-label="Price each">
+    <span class="stock-line-total num" data-stock-line-total>—</span>
+    <button type="button" class="btn sm icon ghost" data-stock-remove-line aria-label="Remove line">×</button>
   </div>
 </template>

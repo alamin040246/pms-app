@@ -508,6 +508,21 @@ def _stock_item_panel(request):
 
 @require_GET
 def stock_panel(request):
+    if not _is_htmx(request):
+        panel_type = request.GET.get("type") or "items"
+        tab_by_type = {
+            "purchase": "purchases",
+            "supplier": "suppliers",
+            "item": "items",
+        }
+        section = tab_by_type.get(panel_type, "items")
+        params = {"panel": "1"}
+        for key in ("type", "new", "id", "sup", "item", "action", "tab", "partial"):
+            val = request.GET.get(key)
+            if val not in (None, ""):
+                params[key] = val
+        return redirect(_stock_location(section, params))
+
     property = get_active_property(request)
     panel_type = request.GET.get("type")
     object_id = request.GET.get("id")
@@ -526,6 +541,7 @@ def stock_panel(request):
             items = StockItem.objects.filter(property=property).order_by("name")
             prefill_item = request.GET.get("item")
             prefill_sup = request.GET.get("sup")
+            opened_later = bool(prefill_item or prefill_sup)
             return render(
                 request,
                 "stock/_purchase_panel_new.html",
@@ -536,6 +552,9 @@ def stock_panel(request):
                     "prefill_item_id": prefill_item,
                     "prefill_supplier_id": prefill_sup,
                     "today": date.today(),
+                    "receive_now": not opened_later,
+                    "pay_now": not opened_later,
+                    "pay_method": "cash",
                 },
             )
         if object_id:
@@ -868,8 +887,16 @@ def purchase_create(request):
         return HttpResponseForbidden("Forbidden")
 
     supplier_id = request.POST.get("supplier_id")
-    order_raw = request.POST.get("order_date") or str(date.today())
+    order_raw = str(date.today())
     expected_raw = (request.POST.get("expected_date") or "").strip()
+    receive_now = request.POST.get("receive_now") == "1"
+    pay_now = request.POST.get("pay_now") == "1"
+    pay_method = (request.POST.get("pay_method") or "cash").strip().lower()
+    if pay_method not in ("cash", "bkash"):
+        pay_method = "cash"
+    pay_txn = (request.POST.get("pay_txn") or "").strip()
+    bill_no = (request.POST.get("bill_no") or "").strip()
+    bill_file = request.FILES.get("bill_attachment")
 
     suppliers = Supplier.objects.filter(property=property).order_by("name")
     stock_items = StockItem.objects.filter(property=property).order_by("name")
@@ -879,6 +906,10 @@ def purchase_create(request):
         "stock_items": stock_items,
         "form_values": request.POST,
         "today": date.today(),
+        "receive_now": receive_now,
+        "pay_now": pay_now,
+        "pay_method": pay_method,
+        "prefill_supplier_id": supplier_id,
     }
 
     try:
@@ -889,7 +920,7 @@ def purchase_create(request):
         )
 
     expected_date = None
-    if expected_raw:
+    if not receive_now and expected_raw:
         try:
             expected_date = datetime.strptime(expected_raw, "%Y-%m-%d").date()
         except ValueError:
@@ -930,22 +961,58 @@ def purchase_create(request):
             request, "stock/_purchase_panel_new.html", ctx, "Add at least one line item."
         )
 
+    now = timezone.now()
     with transaction.atomic():
-        purchase = Purchase.objects.create(
-            property=property,
-            number=_next_purchase_number(property),
-            supplier=supplier,
-            order_date=order_date,
-            expected_date=expected_date,
-            ordered_by=request.user if request.user.is_authenticated else None,
-        )
+        create_kwargs = {
+            "property": property,
+            "number": _next_purchase_number(property),
+            "supplier": supplier,
+            "order_date": order_date,
+            "expected_date": None if receive_now else expected_date,
+            "received_at": now if receive_now else None,
+            "ordered_by": request.user if request.user.is_authenticated else None,
+            "bill_no": bill_no,
+        }
+        if bill_file:
+            create_kwargs["bill_attachment"] = bill_file
+        purchase = Purchase.objects.create(**create_kwargs)
+        total = Decimal("0")
         for stock_item, qty, cost in lines:
             PurchaseLine.objects.create(
                 purchase=purchase,
                 stock_item=stock_item,
                 qty_ordered=qty,
-                qty_received=Decimal("0"),
+                qty_received=qty if receive_now else Decimal("0"),
                 unit_cost=cost,
+            )
+            total += qty * cost
+            if receive_now:
+                stock_item.qty_on_hand += qty
+                stock_item.save(update_fields=["qty_on_hand"])
+                StockMovement.objects.create(
+                    stock_item=stock_item,
+                    movement_type=StockMovementType.RECEIPT,
+                    quantity=qty,
+                    reference_type="purchase",
+                    reference_id=str(purchase.id),
+                    at=now,
+                    by=request.user if request.user.is_authenticated else None,
+                    reason=f"Received on {purchase.number}",
+                )
+        if pay_now:
+            purchase.is_paid = True
+            purchase.paid_at = now
+            purchase.pay_method = pay_method
+            purchase.pay_transaction_id = pay_txn if pay_method == "bkash" else ""
+            purchase.paid_total = total
+            purchase.save(
+                update_fields=[
+                    "is_paid",
+                    "paid_at",
+                    "pay_method",
+                    "pay_transaction_id",
+                    "paid_total",
+                ]
             )
 
     record_event(
@@ -958,7 +1025,9 @@ def purchase_create(request):
         after_value=purchase.number,
         reason="Recorded in Stock",
     )
-    messages.success(request, f"Recorded purchase {purchase.number}")
+    status = "stock updated" if receive_now else "waiting to receive"
+    paid = "paid" if pay_now else "unpaid"
+    messages.success(request, f"{purchase.number} saved · {status} · {paid}")
     return _htmx_redirect_or_refresh(request, tab="purchases")
 
 
@@ -982,22 +1051,28 @@ def purchase_receive(request, pk):
 
     now = timezone.now()
     any_received = False
+    receive_all = request.POST.get("receive_all") == "1"
 
     with transaction.atomic():
         for line in purchase.lines.select_related("stock_item"):
-            key = f"recv_{line.id}"
-            raw = (request.POST.get(key) or "").strip()
-            if not raw:
-                continue
-            try:
-                qty = Decimal(raw)
-            except InvalidOperation:
-                continue
-            if qty <= 0:
-                continue
-            remaining = line.qty_ordered - line.qty_received
-            if qty > remaining:
-                qty = remaining
+            if receive_all:
+                qty = line.qty_ordered - line.qty_received
+                if qty <= 0:
+                    continue
+            else:
+                key = f"recv_{line.id}"
+                raw = (request.POST.get(key) or "").strip()
+                if not raw:
+                    continue
+                try:
+                    qty = Decimal(raw)
+                except InvalidOperation:
+                    continue
+                if qty <= 0:
+                    continue
+                remaining = line.qty_ordered - line.qty_received
+                if qty > remaining:
+                    qty = remaining
             line.qty_received += qty
             line.save(update_fields=["qty_received"])
             item = line.stock_item

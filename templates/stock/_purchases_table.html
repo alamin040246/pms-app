@@ -1,12 +1,18 @@
 {% load bedlu_ui inventory_ui stock_ui %}
 
-<div class="stock-meta">
-  <span class="small muted">{{ purchases|length }} purchase{{ purchases|pluralize }}</span>
-</div>
+{% purchase_list_meta purchases %}
 
 {% if purchases %}
-  <div class="tbl-wrap">
-    <table class="tbl">
+  <div class="tbl-wrap stock-po-wrap">
+    <table class="tbl po-tbl">
+      <colgroup>
+        <col style="width:118px">
+        <col>
+        <col style="width:104px">
+        <col style="width:180px">
+        <col style="width:200px">
+        <col style="width:156px">
+      </colgroup>
       <thead>
         <tr>
           <th scope="col">Purchase</th>
@@ -14,53 +20,67 @@
           <th scope="col" class="num">Total</th>
           <th scope="col">Delivery</th>
           <th scope="col">Payment</th>
-          <th scope="col" class="num" aria-label="Actions"></th>
+          <th scope="col" class="num po-th-actions">Actions</th>
         </tr>
       </thead>
       <tbody>
         {% for purchase in purchases %}
           <tr
-            class="stock-row click"
+            class="stock-row click po-row{% if can_buy and not purchase.is_voided %}{% if not purchase.lines.all|is_fully_received or not purchase.is_paid %} po-row--action{% endif %}{% endif %}"
             data-stock-open="{% url 'stock:panel' %}?type=purchase&amp;id={{ purchase.id }}"
             tabindex="0"
           >
-            <td class="mono small strong nowrap">{{ purchase.number }}</td>
-            <td>
-              {{ purchase.supplier.name }}
-              <div class="small muted">{{ purchase.lines.count }} line{{ purchase.lines.count|pluralize }}</div>
+            <td class="nowrap">
+              <span class="po-id mono">{{ purchase.number }}</span>
+              {% if purchase.bill_attachment %}
+                <span class="stock-po-clip" title="Bill attached">{% bedlu_icon "doc" %}</span>
+              {% endif %}
             </td>
-            <td class="num nowrap">{{ purchase.lines.all|sum_line_total|money_bdt }}</td>
-            <td>
-              {% if purchase.is_voided %}
-                <span class="chip">Cancelled</span>
-              {% elif purchase.received_at and not purchase.lines.all|has_partial_receipt %}
-                <span class="chip ok">Received {{ purchase.received_at|date:"M d" }}</span>
-              {% elif purchase.expected_date %}
-                {% if purchase.expected_date < today %}
-                  <span class="chip attn">Due {{ purchase.expected_date|date:"M d" }} · late</span>
+            <td class="po-supplier">
+              <span class="po-supplier-name">{{ purchase.supplier.name }}</span>
+              <span class="po-supplier-meta">{{ purchase.lines.count }} item{{ purchase.lines.count|pluralize }}</span>
+            </td>
+            <td class="num nowrap po-total">{{ purchase.lines.all|sum_line_total|money_bdt }}</td>
+            <td class="stock-po-delivery">{% purchase_delivery_html purchase today %}</td>
+            <td class="stock-po-payment">{% purchase_payment_html purchase today %}</td>
+            <td class="num nowrap stock-purchase-actions">
+              {% if can_buy and not purchase.is_voided %}
+                {% if not purchase.lines.all|is_fully_received or not purchase.is_paid %}
+                  {% if not purchase.lines.all|is_fully_received %}
+                    <form
+                      method="post"
+                      action="{% url 'stock:purchase_receive' purchase.id %}"
+                      class="stock-po-action-form"
+                      hx-post="{% url 'stock:purchase_receive' purchase.id %}"
+                      hx-swap="none"
+                    >
+                      {% csrf_token %}
+                      <input type="hidden" name="receive_all" value="1">
+                      <button
+                        type="submit"
+                        class="btn sm {% if purchase|purchase_receive_primary:today %}primary{% endif %}"
+                      >Receive</button>
+                    </form>
+                  {% endif %}
+                  {% if not purchase.is_paid %}
+                    <form
+                      method="post"
+                      action="{% url 'stock:purchase_pay' purchase.id %}"
+                      class="stock-po-action-form"
+                      hx-post="{% url 'stock:purchase_pay' purchase.id %}"
+                      hx-swap="none"
+                    >
+                      {% csrf_token %}
+                      <input type="hidden" name="pay_method" value="cash">
+                      <button type="submit" class="btn sm">Pay</button>
+                    </form>
+                  {% endif %}
                 {% else %}
-                  <span class="chip out">Due {{ purchase.expected_date|date:"M d" }}</span>
+                  <span class="po-actions-done" aria-hidden="true"></span>
                 {% endif %}
               {% else %}
-                <span class="chip out">No date</span>
+                <span class="po-actions-done" aria-hidden="true"></span>
               {% endif %}
-              {% if not purchase.is_voided and purchase.lines.all|has_partial_receipt %}
-                <div class="small muted">Part received</div>
-              {% endif %}
-            </td>
-            <td>
-              {% if purchase.is_paid %}
-                <span class="chip ok">Paid</span>
-              {% elif purchase.is_voided %}
-                <span class="chip">Cancelled</span>
-              {% else %}
-                <span class="chip attn">Unpaid</span>
-              {% endif %}
-            </td>
-            <td class="num">
-              <button type="button" class="btn sm ghost" hx-get="{% url 'stock:panel' %}?type=purchase&amp;id={{ purchase.id }}" hx-target="#stock-sheet-inner" hx-swap="innerHTML" aria-label="Open {{ purchase.number }}">
-                {% bedlu_icon "more" %}
-              </button>
             </td>
           </tr>
         {% endfor %}
@@ -72,7 +92,7 @@
     <p class="empty-title">No purchases{% if search_filter %} found{% endif %}</p>
     <p class="small muted">{% if can_buy %}Record a purchase to track deliveries and costs.{% else %}No purchases to show.{% endif %}</p>
     {% if can_buy %}
-      <button type="button" class="btn sm primary" hx-get="{% url 'stock:panel' %}?type=purchase&amp;new=1" hx-target="#stock-sheet-inner" hx-swap="innerHTML">+ Record purchase</button>
+      <button type="button" class="btn sm primary" hx-get="{% url 'stock:panel' %}?type=purchase&amp;new=1" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false">+ Record purchase</button>
     {% endif %}
   </div>
 {% endif %}

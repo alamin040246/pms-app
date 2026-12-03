@@ -14,26 +14,26 @@
 </div>
 
 <section class="sheet-body" id="stock-sheet-tab-body">
+  {% if purchase.bill_no or purchase.bill_attachment %}
+    <dl class="stock-sheet-facts stock-purchase-bill-facts">
+      {% if purchase.bill_no %}
+        <div>
+          <dt>Bill no.</dt>
+          <dd class="mono">{{ purchase.bill_no }}</dd>
+        </div>
+      {% endif %}
+      {% if purchase.bill_attachment %}
+        <div>
+          <dt>Bill attachment</dt>
+          <dd><a href="{{ purchase.bill_attachment.url }}" target="_blank" rel="noopener noreferrer">View file</a></dd>
+        </div>
+      {% endif %}
+    </dl>
+  {% endif %}
   {% include "stock/_purchase_panel_lines.html" %}
 </section>
 
 <footer class="sheet-foot">
-  {% if can_buy and not purchase.is_voided %}
-    {% if not purchase.is_paid %}
-      <form method="post" action="{% url 'stock:purchase_pay' purchase.id %}" class="inline-form">
-        {% csrf_token %}
-        <select name="pay_method" class="inp sm">
-          <option value="cash">Cash</option>
-          <option value="bank">Bank</option>
-          <option value="card">Card</option>
-        </select>
-        <button type="submit" class="btn sm primary">Mark paid</button>
-      </form>
-    {% endif %}
-    {% if purchase.lines.all|has_partial_receipt or not purchase.received_at %}
-      <button type="button" class="btn sm" hx-get="{% url 'stock:panel' %}?type=purchase&amp;id={{ purchase.id }}&amp;action=receive" hx-target="#stock-sheet-inner" hx-swap="innerHTML">Receive</button>
-    {% endif %}
-  {% endif %}
   <span class="sp"></span>
   <button type="button" class="btn" data-close-stock-sheet>Close</button>
 </footer>
