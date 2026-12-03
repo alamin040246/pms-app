@@ -1,4 +1,7 @@
-.stock-item-form-fields .flabel .req {
+.stock-item-form-fields .flabel .req,
+.stock-supplier-form-fields .flabel .req,
+.stock-supplier-form-fields > .muted .req,
+.stock-purchase-form .flabel .req {
   color: var(--destructive);
   font-weight: 700;
 }

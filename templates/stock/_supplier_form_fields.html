@@ -1,0 +1,49 @@
+<section class="sheet-body form-stack stock-supplier-form-fields">
+  {% if form_error %}<p class="field-error" role="alert">{{ form_error }}</p>{% endif %}
+  <label class="field">
+    <span class="flabel">Supplier name <span class="req" aria-hidden="true">*</span></span>
+    <input
+      name="name"
+      class="inp"
+      type="text"
+      required
+      autocomplete="organization"
+      placeholder="e.g. City Mart"
+      value="{% if supplier %}{{ supplier.name }}{% else %}{{ form_values.name|default:'' }}{% endif %}"
+    >
+  </label>
+  <div class="row2">
+    <label class="field">
+      <span class="flabel">Phone <span class="muted">(optional)</span></span>
+      <input
+        name="phone"
+        class="inp"
+        type="tel"
+        autocomplete="tel"
+        placeholder="01XXXXXXXXX"
+        value="{% if supplier %}{{ supplier.phone }}{% else %}{{ form_values.phone|default:'' }}{% endif %}"
+      >
+    </label>
+    <label class="field">
+      <span class="flabel">Email <span class="muted">(optional)</span></span>
+      <input
+        name="email"
+        class="inp"
+        type="email"
+        autocomplete="email"
+        placeholder="billing@supplier.com"
+        value="{% if supplier %}{{ supplier.email }}{% else %}{{ form_values.email|default:'' }}{% endif %}"
+      >
+    </label>
+  </div>
+  <label class="field">
+    <span class="flabel">Address <span class="muted">(optional)</span></span>
+    <textarea
+      name="address"
+      class="inp"
+      rows="3"
+      placeholder="Street, area, city"
+    >{% if supplier %}{{ supplier.address }}{% else %}{{ form_values.address|default:'' }}{% endif %}</textarea>
+  </label>
+  <p class="muted" style="margin:0;font-size:var(--text-xs);">Fields marked <span class="req" aria-hidden="true">*</span> are required.</p>
+</section>

@@ -4,7 +4,8 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.db import models, transaction
-from django.db.models import Count, F, Max, Q, Sum
+from django.db.models import Count, DecimalField, F, Max, OuterRef, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -169,6 +170,22 @@ def _get_suppliers(property, search=None):
             | Q(phone__icontains=search)
             | Q(email__icontains=search)
         )
+    owed_subq = (
+        PurchaseLine.objects.filter(
+            purchase__supplier=OuterRef("pk"),
+            purchase__property=property,
+            purchase__is_voided=False,
+            purchase__is_paid=False,
+        )
+        .values("purchase__supplier")
+        .annotate(
+            line_sum=Sum(
+                F("qty_ordered") * F("unit_cost"),
+                output_field=DecimalField(max_digits=14, decimal_places=2),
+            )
+        )
+        .values("line_sum")[:1]
+    )
     return qs.annotate(
         purchase_count=Count(
             "purchases", filter=Q(purchases__is_voided=False), distinct=True
@@ -176,15 +193,12 @@ def _get_suppliers(property, search=None):
         last_order=Max(
             "purchases__order_date", filter=Q(purchases__is_voided=False)
         ),
+        owed=Coalesce(
+            Subquery(owed_subq),
+            Value(0),
+            output_field=DecimalField(max_digits=14, decimal_places=2),
+        ),
     ).order_by("name")
-
-
-def _supplier_owed(property, supplier):
-    total = Decimal("0")
-    for purchase in supplier.purchases.filter(property=property, is_voided=False, is_paid=False):
-        for line in purchase.lines.all():
-            total += Decimal(str(line.qty_ordered)) * Decimal(str(line.unit_cost))
-    return total
 
 
 def _get_movements(property, days=30, item_id=None, movement_type=None, search=None):
@@ -321,9 +335,6 @@ def _build_list_context(request, property, tab):
         )
     elif tab == "suppliers":
         ctx["suppliers"] = _get_suppliers(property, search_filter or None)
-        ctx["supplier_owed"] = {
-            s.id: _supplier_owed(property, s) for s in ctx["suppliers"]
-        }
     elif tab == "kit":
         ctx["amenities"] = StockItem.objects.filter(
             property=property, item_type=StockItemType.AMENITY
@@ -595,29 +606,12 @@ def stock_panel(request):
             )
         if object_id:
             supplier = get_object_or_404(Supplier, id=object_id, property=property)
-            owed = _supplier_owed(property, supplier)
-            if sub_tab == "purchases" and partial:
-                purchases = supplier.purchases.filter(property=property).order_by(
-                    "-order_date"
-                )[:30]
-                return render(
-                    request,
-                    "stock/_supplier_panel_purchases.html",
-                    {"purchases": purchases, "supplier": supplier, "today": date.today()},
-                )
-            purchases = supplier.purchases.filter(property=property).order_by(
-                "-order_date"
-            )[:20]
             return render(
                 request,
                 "stock/_supplier_panel.html",
                 {
                     "supplier": supplier,
-                    "purchases": purchases,
-                    "owed": owed,
                     "can_buy": can_buy,
-                    "today": date.today(),
-                    "panel_sub_tab": sub_tab or "purchases",
                 },
             )
 
@@ -856,12 +850,12 @@ def supplier_create(request):
 
 
 @require_POST
-def supplier_update(request):
+def supplier_update(request, pk):
     property = get_active_property(request)
     if not _can_buy(request, property):
         return HttpResponseForbidden("Forbidden")
 
-    supplier = get_object_or_404(Supplier, pk=request.POST.get("supplier_id"), property=property)
+    supplier = get_object_or_404(Supplier, pk=pk, property=property)
     name = (request.POST.get("name") or "").strip()
     if not name:
         messages.error(request, "Supplier name is required.")

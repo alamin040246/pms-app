@@ -30,7 +30,7 @@
     {% endif %}
 
     <label class="field">
-      <span class="flabel">Supplier</span>
+      <span class="flabel">Supplier <span class="req" aria-hidden="true">*</span></span>
       <select name="supplier_id" class="inp" required data-stock-supplier>
         <option value="">Choose supplier…</option>
         {% for s in suppliers %}

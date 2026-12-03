@@ -1,4 +1,4 @@
-{% load bedlu_ui inventory_ui stock_ui %}
+{% load bedlu_ui inventory_ui %}
 
 <div class="stock-meta">
   <span class="small muted">{{ suppliers|length }} supplier{{ suppliers|pluralize }}</span>
@@ -14,13 +14,12 @@
           <th scope="col">Email</th>
           <th scope="col" class="num">Purchases</th>
           <th scope="col">Last order</th>
-          <th scope="col" class="num">Unpaid</th>
+          <th scope="col" class="num">Owed</th>
           <th scope="col" class="num" aria-label="Actions"></th>
         </tr>
       </thead>
       <tbody>
         {% for supplier in suppliers %}
-          {% with owed=supplier_owed|dict_get:supplier.id %}
           <tr
             class="stock-row click"
             data-stock-open="{% url 'stock:panel' %}?type=supplier&amp;id={{ supplier.id }}"
@@ -37,8 +36,8 @@
                 <span class="muted">Never</span>
               {% endif %}
             </td>
-            <td class="num {% if owed > 0 %}attn{% endif %}">
-              {% if owed > 0 %}{{ owed|money_bdt }}{% else %}<span class="muted">—</span>{% endif %}
+            <td class="num {% if supplier.owed > 0 %}attn{% endif %}">
+              {% if supplier.owed > 0 %}{{ supplier.owed|money_bdt }}{% else %}<span class="muted">—</span>{% endif %}
             </td>
             <td class="num">
               <button type="button" class="btn sm ghost" hx-get="{% url 'stock:panel' %}?type=supplier&amp;id={{ supplier.id }}" hx-target="#stock-sheet-inner" hx-swap="innerHTML" hx-push-url="false" aria-label="Open {{ supplier.name }}">
@@ -46,7 +45,6 @@
               </button>
             </td>
           </tr>
-          {% endwith %}
         {% endfor %}
       </tbody>
     </table>
