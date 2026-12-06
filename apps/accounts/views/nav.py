@@ -32,9 +32,14 @@ NAV_ENTRIES = [
         "icon": "chart",
         "url_name": "analytics:index",
     },
-    {"id": "reports", "label": "Reports", "icon": "doc"},
+    {
+        "id": "reports",
+        "label": "Reports",
+        "icon": "doc",
+        "url_name": "reports:index",
+    },
     {"section": "Money"},
-    {"id": "dayclose", "label": "Day close", "icon": "daycheck"},
+    {"id": "dayclose", "label": "Day close", "icon": "daycheck", "url_name": "finance:dayclose"},
     {"id": "cash", "label": "Cash", "icon": "drawer", "url_name": "finance:cash"},
     {
         "id": "expenses",

@@ -1,0 +1,125 @@
+{% extends "layouts/app_shell.html" %}
+{% load static bedlu_ui inventory_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+  <link rel="stylesheet" href="{% static 'reports/css/reports.css' %}?v=20261206b">
+{% endblock %}
+
+{% block content %}
+  <div class="reports-page">
+  <div class="toolbar reports-toolbar">
+    <form class="search gsearch" method="get" action="{% url 'reports:index' %}">
+      {% bedlu_icon "search" %}
+      <label class="visually-hidden" for="repIdxQ">Search reports</label>
+      <input
+        id="repIdxQ"
+        class="inp"
+        type="search"
+        name="q"
+        placeholder="Search reports, e.g. payments, stock, guests"
+        value="{{ search_q }}"
+        autocomplete="off"
+      >
+    </form>
+  </div>
+
+  {% if index_empty %}
+    <div class="tbl-wrap">
+      <div class="empty-state">
+        <b>No reports match</b>
+        <p class="small muted">Nothing for “{{ search_q }}”. Try payments, rooms, stock, or guests.</p>
+      </div>
+    </div>
+  {% else %}
+    <div class="rep-index">
+      {% if show_flash and flash %}
+        <section class="tier">
+          <div class="tier-h">
+            <span class="lbl">Every morning</span>
+            <h2>Daily flash report</h2>
+            <p class="small muted">Emailed every morning at {{ flash_settings.flash_time|time:"H:i" }}, in the email body. No login needed to read it.</p>
+          </div>
+          <div class="flash-row">
+            <div class="phone-frame" aria-label="Email preview at phone width">
+              {% include "reports/_flash.html" %}
+            </div>
+            <dl class="kv flash-meta">
+              <div>
+                <dt>Covers</dt>
+                <dd>{{ flash.day|date:"j M Y" }}, closed at {{ flash_settings.day_close_time|time:"H:i" }}</dd>
+              </div>
+              <div>
+                <dt>Recipients</dt>
+                <dd>
+                  {% for addr in flash_recipients %}
+                    <div>{{ addr }}</div>
+                  {% empty %}
+                    <span class="muted">Nobody yet</span>
+                  {% endfor %}
+                </dd>
+              </div>
+              <div>
+                <dt>Language</dt>
+                <dd>{% if flash_settings.flash_language == 'bn' %}বাংলা{% else %}English{% endif %}</dd>
+              </div>
+              <div>
+                <dt>Needs attention</dt>
+                <dd>{% if flash_settings.flash_include_exceptions %}Included{% else %}Left out{% endif %}</dd>
+              </div>
+              {% if can_admin_settings %}
+                <div>
+                  <dt></dt>
+                  <dd><a class="btn sm" href="{% url 'accounts:administration' %}?tab=settings">Change in property settings</a></dd>
+                </div>
+              {% endif %}
+            </dl>
+          </div>
+        </section>
+      {% endif %}
+
+      {% if desk_reports %}
+        <section class="tier">
+          <div class="tier-h">
+            <span class="lbl">For the desk</span>
+            <h2>Today's lists</h2>
+            <p class="small muted">Print-ready lists for the desk. No charts.</p>
+          </div>
+          <div class="rep-cards">
+            {% for r in desk_reports %}
+              <a class="rep-card" href="{% url 'reports:detail' r.id %}">
+                <b>{{ r.name }}</b>
+                <span class="small muted">{{ r.desc }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if mgmt_groups %}
+        <section class="tier">
+          <div class="tier-h">
+            <span class="lbl">For managers</span>
+            <h2>Weekly and monthly</h2>
+          </div>
+          <div class="rep-groups">
+            {% for label, reports in mgmt_groups %}
+              <div>
+                <h3 class="rep-gh">{{ label }}</h3>
+                <div class="rep-list">
+                  {% for r in reports %}
+                    <a class="rep-li" href="{% url 'reports:detail' r.id %}">
+                      <span>{{ r.name }}</span>
+                      <span class="muted" aria-hidden="true">›</span>
+                    </a>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    </div>
+  {% endif %}
+  </div>
+{% endblock %}

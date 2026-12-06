@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'apps.maintenance.apps.MaintenanceConfig',
     'apps.stock.apps.StockConfig',
     'apps.analytics.apps.AnalyticsConfig',
+    'apps.reports.apps.ReportsConfig',
     'apps.finance.apps.FinanceConfig',
     'apps.audit.apps.AuditConfig',
     'apps.bedlu_platform.apps.BedluPlatformConfig',

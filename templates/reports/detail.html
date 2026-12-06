@@ -1,0 +1,90 @@
+{% extends "layouts/app_shell.html" %}
+{% load static bedlu_ui reports_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+  <link rel="stylesheet" href="{% static 'reports/css/reports.css' %}?v=20261206b">
+{% endblock %}
+
+{% block content %}
+  <div class="reports-page">
+  <div class="toolbar reports-toolbar">
+    <a class="btn" href="{% url 'reports:index' %}">← All reports</a>
+    <form class="search gsearch" method="get" action="">
+      {% bedlu_icon "search" %}
+      <label class="visually-hidden" for="repQ">Search this report</label>
+      <input id="repQ" class="inp" type="search" name="q" placeholder="Search this report" value="{{ search_q }}" autocomplete="off">
+      {% if period %}
+        <input type="hidden" name="period" value="{{ period.period_key }}">
+        {% if period.period_key == 'custom' %}
+          <input type="hidden" name="from" value="{{ custom_from }}">
+          <input type="hidden" name="to" value="{{ custom_to }}">
+        {% endif %}
+      {% endif %}
+    </form>
+    {% if report.tier == 3 and period_tabs %}
+      <div class="seg" role="radiogroup" aria-label="Period">
+        {% for tab in period_tabs %}
+          <a
+            href="{{ tab.url }}"
+            class="{% if period.period_key == tab.key %}on{% endif %}"
+            {% if period.period_key == tab.key %}aria-current="true"{% endif %}
+          >{{ tab.label }}</a>
+        {% endfor %}
+      </div>
+      {% if period.period_key == "custom" %}
+        <form class="custom-range" method="get" action="">
+          <label class="visually-hidden" for="repFrom">From</label>
+          <input id="repFrom" type="date" name="from" class="inp sm" value="{{ custom_from }}">
+          <span class="muted">to</span>
+          <label class="visually-hidden" for="repTo">To</label>
+          <input id="repTo" type="date" name="to" class="inp sm" value="{{ custom_to }}">
+          <input type="hidden" name="period" value="custom">
+          {% if search_q %}<input type="hidden" name="q" value="{{ search_q }}">{% endif %}
+          <button type="submit" class="btn sm">Apply</button>
+        </form>
+      {% endif %}
+    {% endif %}
+    <span class="sp"></span>
+    <a class="btn" href="{{ csv_url }}">{% bedlu_icon "copy" %}Download CSV</a>
+  </div>
+
+  <div class="tbl-wrap">
+    {% if has_rows %}
+      <table class="tbl rep-tbl">
+        <thead>
+          <tr>
+            {% for hdr in column_headers %}
+              <th class="{% if hdr.is_num %}num{% endif %}">{{ hdr.name }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr class="{% if row.0|starts_with_total %}rep-tot{% endif %}">
+              {% for hdr in column_headers %}
+                <td class="{% if hdr.is_num %}num nowrap{% endif %}">{{ row|index:forloop.counter0 }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% elif no_match %}
+      <div class="empty-state">
+        <b>No rows match</b>
+        <p class="small muted">Nothing for “{{ search_q }}” in this report{% if report.tier == 3 %} and period{% endif %}.</p>
+      </div>
+    {% elif empty_today %}
+      <div class="empty-state">
+        <b>Nothing for today</b>
+        <p class="small muted">No rows for today's business day.</p>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <b>Nothing in this period</b>
+        <p class="small muted">Try a wider period.</p>
+      </div>
+    {% endif %}
+  </div>
+  </div>
+{% endblock %}

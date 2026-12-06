@@ -1,0 +1,52 @@
+{% load inventory_ui analytics_ui %}
+<div class="flash">
+  <div class="fx-top">
+    <b>{{ flash.property_name }}</b>
+    <span>{{ flash.weekday }} {{ flash.day|date:"j M Y" }}</span>
+  </div>
+  <p class="fx-line">{{ flash.verdict }}</p>
+  <div class="fx-h">Yesterday</div>
+  <div class="fx-kpis">
+    <div>
+      <span class="fx-l">Revenue</span>
+      <span class="fx-v">{{ flash.yesterday_revenue|money_bdt }}</span>
+      {% if flash.yesterday_revenue_vs %}<span class="fx-vs">{{ flash.yesterday_revenue_vs }}</span>{% endif %}
+    </div>
+    <div>
+      <span class="fx-l">Occupancy</span>
+      <span class="fx-v">{{ flash.yesterday_occ|pct }}</span>
+      <span class="fx-vs">{{ flash.yesterday_sold }} of {{ flash.yesterday_sellable }} rooms · avg {{ flash.yesterday_adr|money_bdt }}</span>
+    </div>
+  </div>
+  <div class="fx-h">This month so far <span>1–{{ flash.day.day }} {{ flash.day|date:"M" }}</span></div>
+  <table class="fx-mtd">
+    <tbody>
+      <tr><td>Revenue</td><td>{{ flash.month_revenue|money_bdt }}</td></tr>
+      <tr><td>Costs</td><td>{{ flash.month_cost|money_bdt }}</td></tr>
+      <tr class="fx-p">
+        <td>{% if flash.month_profit < 0 %}Loss{% else %}Profit{% endif %}</td>
+        <td>{{ flash.month_profit|money_bdt }}</td>
+      </tr>
+      <tr>
+        <td></td>
+        <td class="fx-vs">{{ flash.month_margin|pct }} margin{% if flash.month_profit_vs %} · {{ flash.month_profit_vs }}{% endif %}</td>
+      </tr>
+      <tr><td>Occupancy</td><td>{{ flash.month_occ|pct }}</td></tr>
+    </tbody>
+  </table>
+  {% if flash.show_attention %}
+    {% if flash.all_clear %}
+      <div class="fx-ok">✓ Nothing needs your attention today.</div>
+    {% elif flash.attention %}
+      <div class="fx-attn">
+        <div class="fx-h">Needs your attention</div>
+        <ul>
+          {% for item in flash.attention %}
+            <li><span>{{ item.label }}</span><b>{{ item.value }}</b></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  {% endif %}
+  <p class="ffoot">Money is after VAT. Detail in Bedlu → Profit &amp; loss and Reports.</p>
+</div>

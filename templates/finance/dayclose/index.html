@@ -1,0 +1,28 @@
+{% extends "layouts/app_shell.html" %}
+{% load static bedlu_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+  <style>
+    .dayclose-soon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .dayclose-soon .nav-ic {
+      margin-bottom: 8px;
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div class="tbl-wrap">
+    <div class="empty-state dayclose-soon">
+      <span class="nav-ic" aria-hidden="true">{% bedlu_icon "daycheck" %}</span>
+      <p class="empty-title">Implement soon</p>
+      <p class="small muted">Day close is not available yet.</p>
+    </div>
+  </div>
+{% endblock %}
