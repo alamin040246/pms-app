@@ -1,0 +1,53 @@
+{% load bedlu_ui %}
+
+<span class="lbl" id="guest-sheet-code" hx-swap-oob="outerHTML">Guest · {{ guest.name }}</span>
+
+<div id="guest-sheet-hero" class="res-sheet-hero guest-sheet-hero" hx-swap-oob="outerHTML">
+  <div class="guest-sheet-identity">
+    <div class="guest-avatar-lg" aria-hidden="true">{{ guest.name|slice:":1"|upper }}{% if guest.name|slice:"1:" %}{{ guest.name|slice:"1:2"|upper }}{% endif %}</div>
+    <div class="guest-sheet-who">
+      <div class="p-name">
+        <span class="gname">{{ guest.name }}</span>
+        {% if stay_count > 1 %}
+          <span class="ret-t" title="Returning guest">↩{{ stay_count }}</span>
+        {% endif %}
+      </div>
+      {% if guest.phone %}
+      <div class="p-phone">
+        <a class="phone" href="tel:{{ guest.phone }}">{% bedlu_icon "phone" %}<span>{{ guest.phone }}</span></a>
+        <button type="button" class="btn sm ghost" data-copy="{{ guest.phone }}" data-copy-label="Phone">{% bedlu_icon "copy" %}Copy</button>
+      </div>
+      {% endif %}
+      {% if guest.email %}
+      <div class="p-mail small"><span>{{ guest.email }}</span></div>
+      {% endif %}
+      {% if guest.company %}
+      <p class="p-meta small">{{ guest.company }}</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div id="guest-sheet-foot-empty" class="res-sheet-foot-empty guest-sheet-foot-empty" hx-swap-oob="outerHTML" hidden></div>
+
+<div id="guest-sheet-foot-loaded" class="res-sheet-foot-loaded guest-sheet-foot-loaded" hx-swap-oob="outerHTML">
+  <div class="guest-foot-sum">
+    <span class="muted small">{% if stay_count %}{{ stay_count }} stay{{ stay_count|pluralize }}{% else %}No stays yet{% endif %}</span>
+  </div>
+  <div id="guest-sheet-actions" class="foot-act res-foot-act-simple guest-foot-act">
+  {% if can_edit %}
+    <button
+      type="button"
+      class="btn sm"
+      data-open-guest-form
+      data-guest-id="{{ guest.pk }}"
+    >{% bedlu_icon "pen" %}<span>Edit</span></button>
+  {% endif %}
+    <a href="{% url 'reservations:grid' %}?q={{ guest.name|urlencode }}" class="btn sm primary">{% bedlu_icon "bed" %}<span>New booking</span></a>
+  </div>
+</div>
+
+{% include "guests/partials/guest_tab_stays.html" %}
+{% include "guests/partials/guest_tab_details.html" %}
+{% include "guests/partials/guest_tab_prefs.html" %}
+{% include "guests/partials/guest_tab_notes.html" %}

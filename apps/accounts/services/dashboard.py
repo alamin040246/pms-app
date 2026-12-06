@@ -179,7 +179,7 @@ def build_rooms_tonight(property, today: date) -> dict:
                         "room": room,
                         "kind": kind,
                         "label": _guest_surname(res.guest),
-                        "url": reverse("reservations:sheet", args=[res.pk]),
+                        "url": f"{reverse('accounts:home')}?res={res.pk}",
                         "dirty": dirty and not is_ooo,
                         "guest": res.guest.name,
                     }

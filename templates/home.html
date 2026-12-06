@@ -3,6 +3,9 @@
 
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}?v=20261206a">
+  <link rel="stylesheet" href="{% static 'reservations/css/booking.css' %}?v=20261206m">
+  <script src="{% static 'reservations/js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'reservations/js/grid.js' %}?v=20261206m" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -144,4 +147,8 @@
       {% endfor %}
     </section>
   </div>
+{% endblock %}
+
+{% block app_overlays %}
+  {% include "reservations/partials/res_sheet_shell.html" %}
 {% endblock %}

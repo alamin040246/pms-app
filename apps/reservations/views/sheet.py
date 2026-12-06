@@ -1,8 +1,7 @@
 import json
 from decimal import Decimal
-
 from django.http import HttpResponseForbidden
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -25,6 +24,10 @@ from apps.accounts.services.permissions import (
 )
 from apps.reservations.services.stay import StayActionError, check_in_reservation, check_out_reservation
 from apps.reservations.views.mixins import PropertyShellMixin
+
+
+def _is_htmx(request) -> bool:
+    return request.headers.get("HX-Request") == "true"
 
 
 def _fmt_bdt(value: Decimal) -> str:
@@ -159,10 +162,13 @@ def reservation_sheet(request, pk: int):
         pk=pk,
         property=property,
     )
+    ctx = _sheet_context(request, property, reservation)
+    if not _is_htmx(request):
+        return redirect(f"{reverse('accounts:home')}?res={pk}")
     return render(
         request,
         "reservations/partials/reservation_sheet.html",
-        _sheet_context(request, property, reservation),
+        ctx,
     )
 
 

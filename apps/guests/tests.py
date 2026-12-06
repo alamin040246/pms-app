@@ -46,6 +46,7 @@ class GuestProfileTests(TestCase):
         self.assertContains(resp, "Rahim Ali")
         self.assertContains(resp, "Acme")
         self.assertContains(resp, "+8801711000001")
+        self.assertContains(resp, "data-guest-sheet-url")
 
     def test_list_search_filters_by_name(self):
         self._member(can_guest_edit=True)
@@ -56,7 +57,24 @@ class GuestProfileTests(TestCase):
         self.assertContains(resp, "Unique Guest")
         self.assertNotContains(resp, "Other Guest")
 
-    def test_detail_shows_guest_info(self):
+    def test_list_hides_merged_guests(self):
+        self._member(can_guest_edit=True)
+        keep = Guest.objects.create(property=self.prop, name="Keep Me", phone="1")
+        Guest.objects.create(
+            property=self.prop, name="Merged Away", phone="2", merged_into=keep
+        )
+        resp = self.client.get(reverse("guests:list"))
+        self.assertContains(resp, "Keep Me")
+        self.assertNotContains(resp, "Merged Away")
+
+    def test_detail_redirects_to_list_with_guest_param(self):
+        self._member(can_guest_edit=True)
+        guest = Guest.objects.create(property=self.prop, name="Ayesha Khan", phone="1")
+        resp = self.client.get(reverse("guests:detail", kwargs={"pk": guest.pk}))
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp["Location"], f"/guests/?guest={guest.pk}")
+
+    def test_sheet_shows_guest_info(self):
         self._member(can_guest_edit=True)
         guest = Guest.objects.create(
             property=self.prop,
@@ -65,16 +83,20 @@ class GuestProfileTests(TestCase):
             id_type="Passport",
             id_number="PP123",
         )
-        resp = self.client.get(reverse("guests:detail", kwargs={"pk": guest.pk}))
+        resp = self.client.get(reverse("guests:sheet", kwargs={"pk": guest.pk}))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Ayesha Khan")
-        self.assertContains(resp, "Passport")
         self.assertContains(resp, "PP123")
+        self.assertContains(resp, 'data-guest-panel="details"')
+
+    def test_create_guest_get_redirects_to_hub(self):
+        self._member(can_guest_edit=True)
+        resp = self.client.get(reverse("guests:create"))
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp["Location"], "/guests/?mode=create")
 
     def test_create_guest(self):
         self._member(can_guest_edit=True)
-        resp = self.client.get(reverse("guests:create"))
-        self.assertEqual(resp.status_code, 200)
         resp = self.client.post(
             reverse("guests:create"),
             {
@@ -93,6 +115,7 @@ class GuestProfileTests(TestCase):
         new = Guest.objects.get(name="New Guest")
         self.assertEqual(new.property, self.prop)
         self.assertEqual(new.email, "n@test.com")
+        self.assertIn(f"guest={new.pk}", resp["Location"])
 
     def test_edit_guest(self):
         self._member(can_guest_edit=True)
@@ -114,3 +137,4 @@ class GuestProfileTests(TestCase):
         self.assertEqual(resp.status_code, 302)
         guest.refresh_from_db()
         self.assertEqual(guest.name, "Ayesha Updated")
+        self.assertIn(f"guest={guest.pk}", resp["Location"])

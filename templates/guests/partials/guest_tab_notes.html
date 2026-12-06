@@ -1,0 +1,17 @@
+<div class="res-tab-panel guest-tab-panel" data-guest-panel="notes"{% if active_tab != 'notes' %} hidden{% endif %}>
+  {% if notes %}
+    <ol class="guest-notes-list">
+      {% for n in notes %}
+      <li class="{% if n.pinned %}pinned{% endif %}">
+        <div class="body">{{ n.body }}</div>
+        <div class="note-meta muted small">{{ n.created_by|default:"—" }} · {{ n.created_at|date:"j M Y" }}{% if n.pinned %} · ★ Pinned{% endif %}</div>
+      </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <div class="empty sm">
+      <b>No notes yet</b>
+      <span class="muted">Staff notes about this guest will show here.</span>
+    </div>
+  {% endif %}
+</div>

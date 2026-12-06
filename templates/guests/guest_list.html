@@ -3,69 +3,184 @@
 
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'accounts/css/forms.css' %}">
-  <link rel="stylesheet" href="{% static 'guests/css/guests.css' %}">
+  <link rel="stylesheet" href="{% static 'reservations/css/booking.css' %}?v=20261206g">
+  <link rel="stylesheet" href="{% static 'guests/css/guests.css' %}?v=20261206d">
+  <script src="{% static 'reservations/js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'guests/js/guests.js' %}?v=20261206b" defer></script>
 {% endblock %}
 
 {% block content %}
-  <div class="guests-header">
-    <div class="lead">
-      <h1>Guest Profiles</h1>
-      <p class="sub">Guest directory for {{ property_name }}</p>
-    </div>
-    <form class="toolbar guests-toolbar" method="get" action="{% url 'guests:list' %}" style="margin:0;">
-      <div class="tb-group">
-        <label class="visually-hidden" for="gQ">Search guests</label>
-        {% bedlu_icon "search" %}
-        <input
-          type="search"
-          class="inp sm"
-          name="q"
-          value="{{ query }}"
-          placeholder="Name, phone, email or ID number"
-          id="gQ"
-          autocomplete="off"
-        >
+  <div class="guests-page">
+    <header class="guests-header">
+      <div class="lead">
+        <h1>Guest Profiles</h1>
+        <p class="sub">Guest directory for {{ property_name }}</p>
       </div>
-    </form>
-  </div>
+      <div class="guests-toolbar">
+        <form class="guests-search-form" method="get" action="{% url 'guests:list' %}">
+          <label class="search wide grow guests-search-field">
+            <span class="visually-hidden">Search guests</span>
+            {% bedlu_icon "search" %}
+            <input
+              type="search"
+              class="inp sm"
+              name="q"
+              value="{{ query }}"
+              placeholder="Name, phone, email or ID number"
+              id="gQ"
+              autocomplete="off"
+            >
+          </label>
+        </form>
+        {% if can_create %}
+          <button type="button" class="btn sm primary" data-open-guest-create>+ New guest</button>
+        {% endif %}
+      </div>
+    </header>
 
-  {% if guests %}
-    <table class="guests-table">
-      <thead>
-        <tr>
-          <th class="tl">Guest</th>
-          <th>Phone</th>
-          <th>Email</th>
-          <th>ID type</th>
-          <th>ID number</th>
-          <th>Nationality</th>
-          <th>Company</th>
-          <th class="num">Stays</th>
-          <th class="num">Last stay</th>
-          <th class="num"></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for g in guests %}
-        <tr>
-          <td class="tl"><a href="{% url 'guests:detail' g.pk %}">{{ g.name }}</a></td>
-          <td>{{ g.phone|default:"—" }}</td>
-          <td>{{ g.email|default:"—" }}</td>
-          <td>{{ g.get_id_type_display }}</td>
-          <td>{{ g.id_number|default:"—" }}</td>
-          <td>{{ g.nationality|default:"—" }}</td>
-          <td>{{ g.company|default:"—" }}</td>
-          <td class="num">{{ g.stay_count }}</td>
-          <td class="num">{% if g.last_stay %}{{ g.last_stay|date:"M d, Y" }}{% else %}—{% endif %}</td>
-          <td class="num"><a href="{% url 'guests:detail' g.pk %}" class="btn sm ghost">View</a></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <div class="empty-state">
-      {% bedlu_icon "user" %}
-      <p>No guests found{% if query %} matching "{{ query }}"{% endif %}.</p>
+    {% if guests %}
+      <div class="tbl-wrap guests-tbl-wrap">
+        <table class="tbl guests-table">
+          <thead>
+            <tr>
+              <th class="guest-col-name">Guest</th>
+              <th class="guest-col-phone">Phone</th>
+              <th class="num guest-col-stays">Stays</th>
+              <th class="guest-col-last">Last stay</th>
+              <th class="guest-col-open" aria-hidden="true"><span class="visually-hidden">Open</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for g in guests %}
+            <tr
+              class="click"
+              tabindex="0"
+              data-guest-id="{{ g.pk }}"
+              data-guest-sheet-url="{% url 'guests:sheet' g.pk %}"
+            >
+              <td class="guest-col-name">
+                <div class="guest-row-main">
+                  <span class="guest-row-avatar" aria-hidden="true">{{ g.name|slice:":1"|upper }}{% if g.name|slice:"1:" %}{{ g.name|slice:"1:2"|upper }}{% endif %}</span>
+                  <span class="guest-row-text">
+                    <span class="guest-row-title">
+                      <span class="gname">{{ g.name }}</span>
+                      {% if g.stay_count > 1 %}
+                        <span class="ret-t" title="Returning guest">↩{{ g.stay_count }}</span>
+                      {% endif %}
+                    </span>
+                    {% if g.company %}
+                      <span class="guest-row-sub">{{ g.company }}</span>
+                    {% endif %}
+                  </span>
+                </div>
+              </td>
+              <td class="guest-col-phone nowrap">
+                {% if g.phone %}{{ g.phone }}{% else %}<span class="muted">—</span>{% endif %}
+              </td>
+              <td class="num guest-col-stays">{{ g.stay_count }}</td>
+              <td class="guest-col-last">
+                <span class="guest-last-cell">
+                  {% if g.last_stay %}
+                    <span class="guest-last-date">{{ g.last_stay|date:"M d, Y" }}</span>
+                  {% else %}
+                    <span class="guest-last-date muted">No stays yet</span>
+                  {% endif %}
+                  {% if g.has_in_house %}
+                    <span class="guest-status-chip">In house</span>
+                  {% endif %}
+                </span>
+              </td>
+              <td class="guest-col-open" aria-hidden="true">
+                <span class="guest-row-chevron" aria-hidden="true">›</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div class="guests-tbl-foot">
+          <span>{{ guests|length }} guest{{ guests|length|pluralize }}</span>
+          <span class="guests-tbl-foot-sep" aria-hidden="true">·</span>
+          <span class="muted">Most recent stay first</span>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        {% bedlu_icon "user" %}
+        <p>No guests found{% if query %} matching "{{ query }}"{% endif %}.</p>
+        {% if can_create and not query %}
+          <button type="button" class="btn sm primary" data-open-guest-create>Create first guest</button>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block app_overlays %}
+  <div class="sheet-scrim" id="guest-scrim" hidden></div>
+  <aside
+    class="sheet res-detail-sheet guest-profile-sheet"
+    id="guest-profile-sheet"
+    aria-labelledby="guest-sheet-code"
+    aria-hidden="true"
+    data-guest-sheet="profile"
+  >
+    <div class="sheet-head res-panel-head" id="guest-sheet-head">
+      <div class="sheet-top p-top">
+        <span class="lbl" id="guest-sheet-code">Guest profile</span>
+        <span class="sp"></span>
+        <button type="button" class="btn sm icon ghost" data-close-guest aria-label="Close">×</button>
+      </div>
+      <div id="guest-sheet-hero" class="res-sheet-hero guest-sheet-hero res-sheet-hero--empty">
+        <p class="muted small">Select a guest to view their profile.</p>
+      </div>
     </div>
-  {% endif %}
+
+    <div class="tabs res-tabs res-panel-tabs" role="tablist" id="guest-sheet-tabs">
+      <button type="button" role="tab" class="on" data-guest-tab="stays" aria-selected="true">Stays</button>
+      <button type="button" role="tab" data-guest-tab="details" aria-selected="false">Details</button>
+      <button type="button" role="tab" data-guest-tab="prefs" aria-selected="false">Preferences</button>
+      <button type="button" role="tab" data-guest-tab="notes" aria-selected="false">Notes</button>
+    </div>
+
+    <div class="sheet-body res-panel-body guest-panel-body">
+      <div class="res-tab-panels guest-tab-panels" id="guest-sheet-panels">
+        <p class="muted small res-panels-empty">Select a guest from the list.</p>
+      </div>
+    </div>
+
+    <div class="sheet-foot res-panel-foot" id="guest-sheet-foot">
+      <div id="guest-sheet-foot-loaded" class="res-sheet-foot-loaded guest-sheet-foot-loaded" hidden>
+        <div class="guest-foot-sum nb-sum-l">
+          <span class="muted small">{% comment %}filled from partial{% endcomment %}</span>
+        </div>
+        <div id="guest-sheet-actions" class="foot-act res-foot-act-simple guest-foot-act"></div>
+      </div>
+      <div id="guest-sheet-foot-empty" class="res-sheet-foot-empty guest-sheet-foot-empty">
+        <button type="button" class="btn sm" data-close-guest>Close</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="sheet-scrim" id="guest-form-scrim" hidden></div>
+  <aside
+    class="sheet guest-form-sheet"
+    id="guest-form-sheet"
+    aria-labelledby="guest-form-sheet-code"
+    aria-hidden="true"
+    data-guest-sheet="form"
+  >
+    <div class="sheet-head sheet-head--compact res-panel-head">
+      <div class="sheet-top p-top">
+        <span class="lbl" id="guest-form-sheet-code">New guest</span>
+        <span class="sp"></span>
+        <button type="button" class="btn sm icon ghost" data-close-guest-form aria-label="Close">×</button>
+      </div>
+    </div>
+    <div class="sheet-body res-panel-body guest-form-body" id="guest-form-sheet-body">
+      <p class="muted small">Loading…</p>
+    </div>
+    <div class="sheet-foot res-panel-foot guest-form-foot" id="guest-form-sheet-foot">
+      <button type="button" class="btn sm ghost" data-close-guest-form>Cancel</button>
+    </div>
+  </aside>
 {% endblock %}

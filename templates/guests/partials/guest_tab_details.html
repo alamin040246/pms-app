@@ -1,0 +1,27 @@
+{% load bedlu_ui %}
+<div class="res-tab-panel guest-tab-panel" data-guest-panel="details"{% if active_tab != 'details' %} hidden{% endif %}>
+  <dl class="p-facts-list guest-facts">
+    <div><dt>Full name</dt><dd>{{ guest.name }}</dd></div>
+    <div><dt>Phone</dt><dd>{% if guest.phone %}{{ guest.phone }}{% else %}<span class="muted">—</span>{% endif %}</dd></div>
+    <div><dt>Email</dt><dd>{% if guest.email %}{{ guest.email }}{% else %}<span class="muted">None</span>{% endif %}</dd></div>
+    <div><dt>Company</dt><dd>{% if guest.company %}{{ guest.company }}{% else %}<span class="muted">None</span>{% endif %}</dd></div>
+    {% if guest.company and guest.get_company_pays_display and guest.get_company_pays_display != 'None' %}
+    <div><dt>Company pays</dt><dd>{{ guest.get_company_pays_display }}</dd></div>
+    {% endif %}
+    <div><dt>Nationality</dt><dd>{% if guest.nationality %}{{ guest.nationality }}{% else %}<span class="muted">Not given</span>{% endif %}</dd></div>
+    <div><dt>Address</dt><dd>{% if guest.address %}{{ guest.address }}{% else %}<span class="muted">—</span>{% endif %}</dd></div>
+    <div><dt>ID</dt><dd>{% if guest.id_number %}{{ guest.get_id_type_display }} · {{ guest.id_number }}{% else %}<span class="muted">Not on file</span>{% endif %}</dd></div>
+  </dl>
+  {% if id_documents %}
+    <p class="small muted guest-tab-lead">ID scans</p>
+    <ul class="guest-id-list">
+      {% for d in id_documents %}
+      <li>
+        <span><b>{{ d.get_id_type_display }}</b> · {{ d.get_side_display }}</span>
+        <span class="muted small">{{ d.uploaded_at|date:"j M Y" }}</span>
+        {% if d.file %}<a href="{{ d.file.url }}" class="btn sm ghost" target="_blank" rel="noopener">Open</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</div>

@@ -1,0 +1,60 @@
+{% load bedlu_ui %}
+<div class="res-tab-panel guest-tab-panel" data-guest-panel="stays"{% if active_tab != 'stays' %} hidden{% endif %}>
+  {% if active_stays or past_stays %}
+    {% if active_stays %}
+      <p class="small muted guest-tab-lead">In house · {{ active_stays|length }}</p>
+      <div class="tbl-wrap flat">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Room</th>
+              <th>Dates</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in active_stays %}
+            <tr>
+              <td class="strong">{{ r.room.number }}</td>
+              <td class="nowrap muted">{{ r.check_in|date:"j M" }} → {{ r.check_out|date:"j M" }}</td>
+              <td><span class="chip sm checkin">{{ r.get_status_display }}</span></td>
+              <td class="num"><a href="{% url 'reservations:sheet' r.pk %}" class="btn sm ghost">Folio</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+    {% if past_stays %}
+      <p class="small muted guest-tab-lead"{% if active_stays %} style="margin-top:14px;"{% endif %}>Past stays · {{ past_stays|length }}</p>
+      <div class="tbl-wrap flat">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Room</th>
+              <th>Dates</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in past_stays %}
+            <tr>
+              <td class="strong">{{ r.room.number }}</td>
+              <td class="nowrap muted">{{ r.check_in|date:"j M Y" }} → {{ r.check_out|date:"j M Y" }}</td>
+              <td><span class="chip sm">{{ r.get_status_display }}</span></td>
+              <td class="num"><a href="{% url 'reservations:sheet' r.pk %}" class="btn sm ghost">Folio</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty sm">
+      <b>No stays yet</b>
+      <span class="muted">Bookings for this guest will appear here.</span>
+    </div>
+  {% endif %}
+</div>

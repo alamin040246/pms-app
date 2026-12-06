@@ -38,6 +38,12 @@
   align-items: stretch;
   gap: 8px;
   flex-wrap: nowrap;
+  width: 100%;
+}
+
+/* rooms.css defines .sp { flex: 1 }; hide footer spacer so actions span the row */
+.booking-sheet .res-foot .foot-act > .sp {
+  display: none;
 }
 
 .booking-sheet .res-foot .foot-act > .btn {

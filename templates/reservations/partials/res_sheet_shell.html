@@ -1,0 +1,48 @@
+<div id="res-pay-modal-host" class="res-pay-modal-host" hidden></div>
+<div class="sheet-scrim" id="res-scrim" hidden data-sheet-scrim></div>
+<aside
+  class="sheet res-detail-sheet"
+  id="res-sheet"
+  aria-labelledby="res-sheet-code"
+  aria-hidden="true"
+  data-sheet
+  data-scrim="res-scrim"
+  data-res-loaded="0"
+>
+  <div class="sheet-head res-panel-head" id="res-sheet-head">
+    <div class="sheet-top p-top">
+      <span class="lbl" id="res-sheet-code">Reservation</span>
+      <span class="sp"></span>
+      <button type="button" class="btn sm icon ghost" data-close-res aria-label="Close">×</button>
+    </div>
+    <div id="res-sheet-hero" class="res-sheet-hero res-sheet-hero--empty">
+      <p class="muted small">
+        {{ res_sheet_empty_hint|default:"Open a booking to see guest and folio details." }}
+      </p>
+    </div>
+  </div>
+
+  <div class="tabs res-tabs res-panel-tabs" role="tablist" id="res-sheet-tabs">
+    <button type="button" role="tab" class="on" data-res-tab="folio" aria-selected="true">Folio</button>
+    <button type="button" role="tab" data-res-tab="guest" aria-selected="false">Guest</button>
+    <button type="button" role="tab" data-res-tab="activity" aria-selected="false">Activity</button>
+  </div>
+
+  <div class="sheet-body res-panel-body" id="res-sheet-body">
+    <div class="res-tab-panels" id="res-sheet-panels">
+      <p class="muted small res-panels-empty">
+        {{ res_sheet_empty_hint|default:"Open a booking to see guest and folio details." }}
+      </p>
+    </div>
+  </div>
+
+  <div class="sheet-foot res-foot res-panel-foot" id="res-sheet-foot">
+    <div id="res-sheet-foot-loaded" class="res-sheet-foot-loaded" hidden>
+      <div class="nb-sum" id="res-sheet-sum"></div>
+      <div class="foot-act res-foot-act-simple" id="res-sheet-actions"></div>
+    </div>
+    <div id="res-sheet-foot-empty" class="res-sheet-foot-empty">
+      <button type="button" class="btn" data-close-res>Close</button>
+    </div>
+  </div>
+</aside>

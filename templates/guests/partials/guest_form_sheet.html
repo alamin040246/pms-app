@@ -1,0 +1,111 @@
+{% load bedlu_ui %}
+
+<span class="lbl" id="guest-form-sheet-code" hx-swap-oob="outerHTML">
+  {% if is_create %}New guest{% else %}Edit · {{ guest.name }}{% endif %}
+</span>
+
+<form
+  method="post"
+  enctype="multipart/form-data"
+  class="sheet-form guest-form-sheet-inner"
+  action="{{ post_url }}"
+  id="guest-form-sheet-form"
+>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+
+  <section class="guest-form-block">
+    <h3 class="guest-form-block-title">Identity</h3>
+    <div class="field">
+      <label for="{{ form.name.id_for_label }}">Full name <span class="req">*</span></label>
+      {{ form.name }}
+      {% for error in form.name.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="{{ form.phone.id_for_label }}">Phone</label>
+        {{ form.phone }}
+        {% for error in form.phone.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        <label for="{{ form.email.id_for_label }}">Email</label>
+        {{ form.email }}
+        {% for error in form.email.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
+    <div class="field">
+      <label for="{{ form.nationality.id_for_label }}">Nationality</label>
+      {{ form.nationality }}
+      {% for error in form.nationality.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="guest-form-block">
+    <h3 class="guest-form-block-title">ID document</h3>
+    <div class="row2">
+      <div class="field">
+        <label for="{{ form.id_type.id_for_label }}">ID type</label>
+        {{ form.id_type }}
+        {% for error in form.id_type.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        <label for="{{ form.id_number.id_for_label }}">ID number</label>
+        {{ form.id_number }}
+        {% for error in form.id_number.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
+    <div class="field">
+      <label for="{{ form.address.id_for_label }}">Address</label>
+      {{ form.address }}
+      {% for error in form.address.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="guest-form-block">
+    <h3 class="guest-form-block-title">Company billing</h3>
+    <div class="row2">
+      <div class="field">
+        <label for="{{ form.company.id_for_label }}">Company</label>
+        {{ form.company }}
+        {% for error in form.company.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        <label for="{{ form.company_pays.id_for_label }}">Company pays</label>
+        {{ form.company_pays }}
+        {% for error in form.company_pays.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="guest-form-block">
+    <h3 class="guest-form-block-title">ID uploads</h3>
+    <p class="field-hint">Optional front and back scans.</p>
+    <div class="row2 tight">
+      <div class="field">
+        <label for="id_doc_front">Front</label>
+        <input type="file" class="inp" name="id_doc_front" id="id_doc_front" accept="image/*,application/pdf">
+        {% for d in existing_docs %}
+          {% if d.side == 'front' and d.file %}
+            <p class="field-hint">On file: {{ d.file.name }}</p>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="field">
+        <label for="id_doc_back">Back</label>
+        <input type="file" class="inp" name="id_doc_back" id="id_doc_back" accept="image/*,application/pdf">
+        {% for d in existing_docs %}
+          {% if d.side == 'back' and d.file %}
+            <p class="field-hint">On file: {{ d.file.name }}</p>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</form>
+
+<div id="guest-form-sheet-foot" class="sheet-foot res-panel-foot guest-form-foot" hx-swap-oob="outerHTML">
+  <button type="button" class="btn sm ghost" data-close-guest-form>Cancel</button>
+  <button type="submit" class="btn sm primary" form="guest-form-sheet-form">
+    {% if is_create %}Create profile{% else %}Save changes{% endif %}
+  </button>
+</div>

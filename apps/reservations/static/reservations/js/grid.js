@@ -154,18 +154,48 @@
     }
   });
 
+  function clearResQueryParam() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("res")) return;
+    url.searchParams.delete("res");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+  }
+
+  function resSheetUrl(resId) {
+    return "/reservations/sheet/" + encodeURIComponent(resId) + "/";
+  }
+
+  function loadResSheet(resId) {
+    if (!sheet || !window.htmx) return;
+    sheet.dataset.resId = String(resId);
+    openResSheet();
+    return htmx.ajax("GET", resSheetUrl(resId), {
+      target: "#res-sheet-panels",
+      swap: "innerHTML",
+    });
+  }
+
+  function bootstrapFromResQuery() {
+    const params = new URLSearchParams(window.location.search);
+    const res = params.get("res");
+    if (!res || !/^\d+$/.test(res)) return;
+    loadResSheet(res);
+  }
+
+  function leaveResSheet() {
+    closeResSheet();
+    resetResSheetChrome();
+    clearResQueryParam();
+  }
+
   document.addEventListener("click", function (e) {
     const closeEl = e.target.closest("[data-close-res]");
     if (closeEl) {
-      closeResSheet();
-      resetResSheetChrome();
+      leaveResSheet();
     }
   });
   if (scrim) {
-    scrim.addEventListener("click", function () {
-      closeResSheet();
-      resetResSheetChrome();
-    });
+    scrim.addEventListener("click", leaveResSheet);
   }
 
   document.body.addEventListener("click", function (e) {
@@ -476,6 +506,8 @@
     if (!text || !navigator.clipboard) return;
     navigator.clipboard.writeText(text).catch(function () {});
   });
+
+  bootstrapFromResQuery();
 
   const hit = document.querySelector(".bar.hit");
   const wrap = document.getElementById("gridWrap");

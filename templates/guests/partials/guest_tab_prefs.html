@@ -1,0 +1,18 @@
+<div class="res-tab-panel guest-tab-panel" data-guest-panel="prefs"{% if active_tab != 'prefs' %} hidden{% endif %}>
+  {% if preferences %}
+    <p class="small muted">Starred preferences show on bookings for this guest.</p>
+    <div class="guest-pref-list">
+      {% for p in preferences %}
+      <span class="chip pref{% if p.pinned %} pinned{% endif %}">
+        {% if p.pinned %}★ {% endif %}
+        <b>{{ p.category }}</b>: {{ p.value }}
+      </span>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty sm">
+      <b>No preferences</b>
+      <span class="muted">Room, dietary, and service preferences will show here when added.</span>
+    </div>
+  {% endif %}
+</div>
