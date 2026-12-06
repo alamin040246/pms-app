@@ -92,8 +92,19 @@ body.sheet-open .content {
   overflow: hidden;
 }
 
-body.sheet-open .nav {
-  pointer-events: none;
+/* Sheet scrim covers the app; tuck sidebar away so focus stays on the panel */
+body.sheet-open .app {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+@media (max-width: 860px) {
+  body.sheet-open .app {
+    grid-template-rows: minmax(0, 1fr) !important;
+  }
+}
+
+body.sheet-open .app > .nav {
+  display: none !important;
 }
 
 .sheet-scrim {

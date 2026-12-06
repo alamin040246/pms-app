@@ -72,9 +72,40 @@
     document.querySelectorAll("details.tcard-panel, details.collapse-anim").forEach(bindDetailsFallback);
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initCollapsibles);
-  } else {
+  function initShellPops() {
+    document.addEventListener("click", function (e) {
+      document.querySelectorAll("details.pop[open]").forEach(function (det) {
+        if (!det.contains(e.target)) {
+          det.removeAttribute("open");
+        }
+      });
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      document.querySelectorAll("details.pop[open]").forEach(function (det) {
+        det.removeAttribute("open");
+      });
+    });
+
+    document.querySelectorAll("details.pop").forEach(function (det) {
+      det.addEventListener("toggle", function () {
+        if (!det.open) return;
+        document.querySelectorAll("details.pop[open]").forEach(function (other) {
+          if (other !== det) other.removeAttribute("open");
+        });
+      });
+    });
+  }
+
+  function init() {
     initCollapsibles();
+    initShellPops();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
   }
 })();

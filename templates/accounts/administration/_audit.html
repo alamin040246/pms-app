@@ -1,0 +1,69 @@
+<form class="filters admin-audit-filters" method="get" action="{% url 'accounts:administration' %}">
+  <input type="hidden" name="tab" value="audit">
+  <div class="field inline">
+    <label for="auA">Actor</label>
+    <select id="auA" name="actor" class="inp sm">
+      <option value="">Everyone</option>
+      {% for a in audit_actors %}
+        <option value="{{ a }}" {% if audit_f.actor == a %}selected{% endif %}>{{ a }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field inline">
+    <label for="auT">Action</label>
+    <select id="auT" name="action" class="inp sm">
+      <option value="">All actions</option>
+      {% for a in audit_actions %}
+        <option value="{{ a }}" {% if audit_f.action == a %}selected{% endif %}>{{ a }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field inline">
+    <label for="auE">Entity</label>
+    <input id="auE" name="q" class="inp sm" value="{{ audit_f.q }}" placeholder="Code, name…">
+  </div>
+  <div class="field inline">
+    <label for="auF1">From</label>
+    <input id="auF1" type="date" name="from" class="inp sm" value="{{ audit_f.from }}">
+  </div>
+  <div class="field inline">
+    <label for="auF2">To</label>
+    <input id="auF2" type="date" name="to" class="inp sm" value="{{ audit_f.to }}">
+  </div>
+  <button type="submit" class="btn sm">Filter</button>
+</form>
+
+<div class="tbl-wrap">
+  {% if audit_events %}
+    <table class="tbl admin-audit">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Entity</th>
+          <th>Before</th>
+          <th>After</th>
+          <th>Reason</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in audit_events %}
+          <tr>
+            <td class="nowrap">{{ a.at|date:"M j, Y" }} · {{ a.at|time:"H:i" }}</td>
+            <td class="nowrap">{% if a.actor_name %}{{ a.actor_name }}{% elif a.actor %}{{ a.actor.display_name|default:a.actor.email }}{% else %}—{% endif %}</td>
+            <td class="nowrap strong">{{ a.action }}</td>
+            <td>{{ a.entity_type }} <span class="mono small">{{ a.entity_id }}</span></td>
+            <td>{{ a.before_value|truncatechars:40 }}</td>
+            <td>{{ a.after_value|truncatechars:40 }}</td>
+            <td>{{ a.reason|truncatechars:40 }}</td>
+            <td class="mono small">{{ a.ip_address }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty muted">No audit entries match. Clear a filter to see more.</p>
+  {% endif %}
+</div>

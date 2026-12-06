@@ -16,19 +16,37 @@
 
     <span class="top-chip">{% now "l, j M Y" %}</span>
 
-    <span class="top-divider" aria-hidden="true"></span>
-
-    <button type="button" class="top-icon-btn" aria-label="Notifications" disabled>
-      {% bedlu_icon "bell" %}
-      <span class="badge-dot" aria-hidden="true"></span>
-    </button>
-
-    <div class="me-block" aria-label="Signed in user">
-      <span class="me-ava" aria-hidden="true">{{ user_initials }}</span>
-      <div class="me-meta">
-        <b>{{ user_name }}</b>
-        <small>{{ user_role }}</small>
+    {% if user.is_authenticated %}
+      <details class="pop me-menu">
+        <summary class="me-block me-menu-summary" aria-label="Account menu">
+          <span class="me-ava" aria-hidden="true">{{ user_initials }}</span>
+          <div class="me-meta">
+            <b>{{ user_name }}</b>
+            <small>{{ user_role }}</small>
+          </div>
+        </summary>
+        <div class="pop-body menu me-menu-pop">
+          <div class="me-head">
+            <span class="me-ava" aria-hidden="true">{{ user_initials }}</span>
+            <div>
+              <b>{{ user_name }}</b>
+              <small>{{ user_role }}</small>
+            </div>
+          </div>
+          <button type="submit" form="app-logout-form" class="menu-danger">
+            {% bedlu_icon "logout" %}
+            Log out
+          </button>
+        </div>
+      </details>
+    {% else %}
+      <div class="me-block" aria-label="Signed in user">
+        <span class="me-ava" aria-hidden="true">{{ user_initials }}</span>
+        <div class="me-meta">
+          <b>{{ user_name }}</b>
+          <small>{{ user_role }}</small>
+        </div>
       </div>
-    </div>
+    {% endif %}
   </div>
 </header>

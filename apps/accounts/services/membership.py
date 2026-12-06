@@ -2,6 +2,7 @@ from django.utils import timezone
 
 from apps.accounts.models import BuiltinRole, PropertyMembership
 from apps.inventory.services.floors import ensure_default_floors
+from apps.properties.services.setup import ensure_property_settings
 
 
 def property_has_active_members(property) -> bool:
@@ -79,5 +80,6 @@ def bootstrap_membership(user, property) -> PropertyMembership:
         user=user,
         **admin_membership_defaults(),
     )
+    ensure_property_settings(property)
     ensure_default_floors(property, max_level=4)
     return membership

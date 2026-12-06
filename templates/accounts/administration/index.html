@@ -1,0 +1,192 @@
+{% extends "layouts/app_shell.html" %}
+{% load static bedlu_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+  <link rel="stylesheet" href="{% static 'accounts/css/admin.css' %}">
+  <script src="{% static 'inventory/js/sheets.js' %}" defer></script>
+  <script src="{% static 'accounts/js/admin.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="admin-page" data-admin-page>
+    <div class="toolbar admin-toolbar">
+      {% if full_admin %}
+        <div class="seg admin-tabs" role="tablist" aria-label="Administration">
+          <a href="{% url 'accounts:administration' %}?tab=users" class="{% if tab == 'users' %}on{% endif %}" role="tab">Users</a>
+          <a href="{% url 'accounts:administration' %}?tab=roles" class="{% if tab == 'roles' %}on{% endif %}" role="tab">Roles</a>
+          <a href="{% url 'accounts:administration' %}?tab=settings" class="{% if tab == 'settings' %}on{% endif %}" role="tab">Property settings</a>
+          <a href="{% url 'accounts:administration' %}?tab=audit" class="{% if tab == 'audit' %}on{% endif %}" role="tab">Audit log</a>
+        </div>
+      {% else %}
+        <span class="small muted">You can view users. Other settings need an Administrator.</span>
+      {% endif %}
+
+      <span class="sp"></span>
+
+      {% if full_admin and tab == 'users' %}
+        <button type="button" class="btn primary big" data-open-invite-sheet>+ Invite user</button>
+      {% elif full_admin and tab == 'roles' %}
+        <button type="button" class="btn primary big" data-open-role-sheet>+ New role</button>
+      {% elif full_admin and tab == 'settings' %}
+        <button type="submit" form="admin-settings-form" class="btn primary big">Save settings</button>
+      {% endif %}
+    </div>
+
+    {% if tab == 'users' %}
+      {% include "accounts/administration/_users.html" %}
+    {% elif tab == 'roles' %}
+      {% include "accounts/administration/_roles.html" %}
+    {% elif tab == 'settings' %}
+      {% include "accounts/administration/_settings.html" %}
+    {% elif tab == 'audit' %}
+      {% include "accounts/administration/_audit.html" %}
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block app_overlays %}
+  {% if full_admin %}
+    <button type="button" id="invite-sheet-scrim" class="sheet-scrim" hidden data-close-invite-sheet aria-label="Close"></button>
+    <aside
+      id="invite-sheet"
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="invite-sheet-title"
+      aria-hidden="true"
+      data-sheet
+      data-scrim="invite-sheet-scrim"
+      data-open-selector="[data-open-invite-sheet]"
+      data-close-selector="[data-close-invite-sheet]"
+    >
+      <form method="post" action="{% url 'accounts:administration_invite' %}" class="sheet-form">
+        {% csrf_token %}
+        <header class="sheet-head sheet-head--compact">
+          <div class="sheet-top">
+            <h2 id="invite-sheet-title" class="sheet-title">Invite a user</h2>
+            <span class="sp"></span>
+            <button type="button" class="btn sm icon ghost" data-close-invite-sheet aria-label="Close">×</button>
+          </div>
+        </header>
+        <section class="sheet-body form-stack">
+          <div class="field">
+            <label for="uiN">Full name</label>
+            <input id="uiN" name="display_name" class="inp" required>
+          </div>
+          <div class="field">
+            <label for="uiE">Work email</label>
+            <input id="uiE" name="email" class="inp" type="email" required>
+          </div>
+          <div class="field">
+            <label for="uiR">Role</label>
+            <select id="uiR" name="role" class="inp">
+              {% for value, label in role_choices %}
+                <option value="{{ value }}" {% if value == 'frontdesk' %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="uiP">Password</label>
+            <input id="uiP" name="password" class="inp" type="password" autocomplete="new-password" minlength="8" required aria-describedby="uiPHint">
+            <span id="uiPHint" class="small muted">At least 8 characters. Required for an active account.</span>
+          </div>
+          <div class="field">
+            <label class="check" for="uiActive">
+              <input type="checkbox" name="is_active" id="uiActive" value="1" checked>
+              Active account
+            </label>
+            <span id="uiActiveHint" class="small muted">They can sign in immediately. Uncheck to send an invite—they'll set their password on the join page.</span>
+          </div>
+        </section>
+        <footer class="sheet-foot">
+          <button type="button" class="btn" data-close-invite-sheet>Cancel</button>
+          <span class="sp"></span>
+          <button type="submit" class="btn primary">Add user</button>
+        </footer>
+      </form>
+    </aside>
+
+    <button type="button" id="role-sheet-scrim" class="sheet-scrim" hidden data-close-role-sheet aria-label="Close"></button>
+    <aside
+      id="role-sheet"
+      class="sheet sheet-wide"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="role-sheet-title"
+      aria-hidden="true"
+      data-sheet
+      data-scrim="role-sheet-scrim"
+      data-open-selector="[data-open-role-sheet]"
+      data-close-selector="[data-close-role-sheet]"
+    >
+      <form method="post" action="{% url 'accounts:administration_create_role' %}" class="sheet-form">
+        {% csrf_token %}
+        <header class="sheet-head sheet-head--compact">
+          <div class="sheet-top">
+            <h2 id="role-sheet-title" class="sheet-title">New role</h2>
+            <span class="sp"></span>
+            <button type="button" class="btn sm icon ghost" data-close-role-sheet aria-label="Close">×</button>
+          </div>
+          <p class="sheet-lead muted">A custom bundle of module access. Gated actions stay off unless you give Full access.</p>
+        </header>
+        <section class="sheet-body form-stack">
+          <div class="field">
+            <label for="rnN">Role name</label>
+            <input id="rnN" name="name" class="inp" placeholder="e.g. Night Auditor" required>
+          </div>
+          <div class="role-grid">
+            {% for code, label in admin_mods %}
+              <div class="field inline">
+                <label for="mod_{{ code }}"><span class="mono small muted">{{ code }}</span> {{ label }}</label>
+                <select id="mod_{{ code }}" name="mod_{{ code }}" class="inp sm">
+                  <option value="">—</option>
+                  <option value="view">View</option>
+                  <option value="full">Full</option>
+                </select>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+        <footer class="sheet-foot">
+          <button type="button" class="btn" data-close-role-sheet>Cancel</button>
+          <span class="sp"></span>
+          <button type="submit" class="btn primary">Create role</button>
+        </footer>
+      </form>
+    </aside>
+
+    <button type="button" id="deact-sheet-scrim" class="sheet-scrim" hidden data-close-deact-sheet aria-label="Close"></button>
+    <aside
+      id="deact-sheet"
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deact-sheet-title"
+      aria-hidden="true"
+      data-sheet
+      data-scrim="deact-sheet-scrim"
+      data-open-selector="[data-open-deact-sheet]"
+      data-close-selector="[data-close-deact-sheet]"
+    >
+      <form method="post" id="deact-form" action="" class="sheet-form">
+        {% csrf_token %}
+        <header class="sheet-head sheet-head--compact">
+          <div class="sheet-top">
+            <h2 class="sheet-title" id="deact-sheet-title">Deactivate user?</h2>
+            <span class="sp"></span>
+            <button type="button" class="btn sm icon ghost" data-close-deact-sheet aria-label="Close">×</button>
+          </div>
+        </header>
+        <section class="sheet-body">
+          <p class="sheet-lead">They are signed out and can't log in. Their name stays on everything they did. You can reactivate them later.</p>
+        </section>
+        <footer class="sheet-foot">
+          <button type="button" class="btn" data-close-deact-sheet>Keep active</button>
+          <span class="sp"></span>
+          <button type="submit" class="btn danger-fill">Deactivate</button>
+        </footer>
+      </form>
+    </aside>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,118 @@
+.admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+
+.admin-toolbar {
+  flex-shrink: 0;
+}
+
+.admin-tabs {
+  flex-wrap: wrap;
+}
+
+.admin-users .admin-inline-form {
+  display: inline;
+  margin: 0;
+}
+
+.admin-actions {
+  white-space: nowrap;
+}
+
+.admin-actions form {
+  display: inline-block;
+  margin-right: 4px;
+}
+
+.admin-matrix-wrap {
+  overflow: auto;
+  max-height: calc(100vh - 200px);
+}
+
+.admin-matrix th {
+  font-size: var(--text-xs);
+  min-width: 72px;
+}
+
+.admin-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+}
+
+.admin-settings .card {
+  padding: 16px 18px;
+}
+
+.admin-settings h3 {
+  margin: 0 0 12px;
+  font-size: var(--text-lg);
+}
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.sheet.sheet-wide {
+  width: min(520px, 100%);
+}
+
+.admin-setup {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-setup li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.admin-setup li:last-child {
+  border-bottom: none;
+}
+
+.setup-n {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.admin-setup li.ok .setup-n {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.admin-audit-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  margin-bottom: 12px;
+}
+
+.dimrow {
+  opacity: 0.65;
+}
+
+.inp.ro {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  cursor: default;
+}

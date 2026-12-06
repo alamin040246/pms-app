@@ -1,0 +1,78 @@
+<div class="tbl-wrap">
+  <table class="tbl admin-users">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Status</th>
+        <th>Last active</th>
+        {% if full_admin %}<th></th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in users_rows %}
+        {% with m=row.membership %}
+        <tr class="{% if not m.is_active %}dimrow{% endif %}">
+          <td class="strong">{{ m.user.display_name|default:m.user.email }}</td>
+          <td>{{ m.user.email }}</td>
+          <td>
+            {% if full_admin and m.user_id != request.user.id %}
+              <form method="post" action="{% url 'accounts:administration_change_role' m.pk %}" class="admin-inline-form">
+                {% csrf_token %}
+                <select name="role" class="inp sm" onchange="this.form.submit()">
+                  {% for value, label in role_choices %}
+                    <option value="{{ value }}" {% if row.role_key == value %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+            {% else %}
+              {% if m.custom_role %}{{ m.custom_role.name }}{% else %}{{ m.get_builtin_role_display }}{% endif %}
+            {% endif %}
+          </td>
+          <td>
+            {% if row.status == 'deactivated' %}
+              <span class="chip">Deactivated</span>
+            {% elif row.status == 'invited' %}
+              <span class="chip attn">Invited</span>
+            {% else %}
+              <span class="chip out">Active</span>
+            {% endif %}
+          </td>
+          <td class="nowrap">{{ row.last_label }}</td>
+          {% if full_admin %}
+            <td class="num admin-actions">
+              {% if m.user_id != request.user.id %}
+                {% if row.status == 'invited' %}
+                  <form method="post" action="{% url 'accounts:administration_resend_invite' m.pk %}" class="admin-inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn sm ghost">Resend</button>
+                  </form>
+                {% endif %}
+                {% if m.is_active %}
+                  <button
+                    type="button"
+                    class="btn sm ghost danger"
+                    data-open-deact-sheet
+                    data-deact-url="{% url 'accounts:administration_toggle_active' m.pk %}"
+                    data-deact-name="{{ m.user.display_name|default:m.user.email }}"
+                  >Deactivate…</button>
+                {% else %}
+                  <form method="post" action="{% url 'accounts:administration_toggle_active' m.pk %}" class="admin-inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn sm">Reactivate</button>
+                  </form>
+                {% endif %}
+              {% endif %}
+            </td>
+          {% endif %}
+        </tr>
+        {% endwith %}
+      {% empty %}
+        <tr>
+          <td colspan="{% if full_admin %}6{% else %}5{% endif %}" class="muted">No staff yet.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

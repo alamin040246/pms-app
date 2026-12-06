@@ -3,6 +3,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
+from apps.accounts.services.landing import default_landing_url
 from apps.accounts.services.membership import (
     activate_membership,
     bootstrap_membership,
@@ -16,6 +17,9 @@ def _safe_next(request) -> str:
     nxt = (request.GET.get("next") or request.POST.get("next") or "").strip()
     if nxt and nxt.startswith("/") and not nxt.startswith("//"):
         return nxt
+    prop = get_active_property(request)
+    if prop is not None:
+        return default_landing_url(request, prop)
     return reverse("accounts:home")
 
 

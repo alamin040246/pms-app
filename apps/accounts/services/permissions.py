@@ -1,6 +1,12 @@
 from django.conf import settings
 
-from apps.accounts.models import BuiltinRole, PropertyMembership
+from apps.accounts.models import (
+    BuiltinRole,
+    ModuleAccessLevel,
+    ModuleCode,
+    ModulePermission,
+    PropertyMembership,
+)
 
 
 def get_membership(request, property):
@@ -131,13 +137,13 @@ def can_fix(request, property) -> bool:
 
 
 def can_inv_edit(request, property) -> bool:
+    """Stock / purchases — not front desk unless can_inv_edit is set explicitly."""
     return _flag_with_builtin(
         request,
         property,
         "can_inv_edit",
         BuiltinRole.ADMIN,
         BuiltinRole.MANAGER,
-        BuiltinRole.FRONTDESK,
     )
 
 
@@ -156,6 +162,48 @@ def can_view_dashboard(request, property) -> bool:
     return can_book(request, property) or can_manage_rooms(request, property)
 
 
+def membership_has_flag(request, property, field: str) -> bool:
+    """Sidebar and explicit grants — membership flags only (no builtin role fallback)."""
+    membership = get_membership(request, property)
+    if _dev_bypass(request, membership):
+        return True
+    if not membership:
+        return False
+    return bool(getattr(membership, field))
+
+
+def nav_can_dashboard(request, property) -> bool:
+    return membership_has_flag(request, property, "can_book") or membership_has_flag(
+        request, property, "can_manage_rooms"
+    )
+
+
+def nav_can_maintenance(request, property) -> bool:
+    return (
+        membership_has_flag(request, property, "can_fix")
+        or membership_has_flag(request, property, "can_room_board")
+        or membership_has_flag(request, property, "can_book")
+    )
+
+
+def can_view_analytics_nav(request, property) -> bool:
+    """Sidebar Analytics — managers/admins, not front desk or housekeeping."""
+    return membership_has_flag(request, property, "can_spend") or membership_has_flag(
+        request, property, "can_manage_rooms"
+    )
+
+
+def can_view_reports_nav(request, property) -> bool:
+    """Reports placeholder — operational staff with report access."""
+    return membership_has_flag(
+        request, property, "can_report"
+    ) and membership_has_flag(request, property, "can_book")
+
+
+def can_view_pnl_nav(request, property) -> bool:
+    return membership_has_flag(request, property, "can_spend")
+
+
 def can_view_reservation_sheet(request, property) -> bool:
     return can_edit_reservation(request, property) or can_book(request, property)
 
@@ -166,3 +214,37 @@ def can_access_maintenance(request, property) -> bool:
         or can_room_board(request, property)
         or can_book(request, property)
     )
+
+
+def can_admin(request, property) -> bool:
+    return _flag_with_builtin(
+        request,
+        property,
+        "can_admin",
+        BuiltinRole.ADMIN,
+    )
+
+
+def _membership_can_view_admin(membership: PropertyMembership) -> bool:
+    if membership.can_admin:
+        return True
+    if membership.builtin_role == BuiltinRole.MANAGER:
+        return True
+    if membership.custom_role_id:
+        return ModulePermission.objects.filter(
+            custom_role_id=membership.custom_role_id,
+            module_code=ModuleCode.ADMIN,
+            level__in=(ModuleAccessLevel.VIEW_USERS, ModuleAccessLevel.FULL),
+        ).exists()
+    return False
+
+
+def can_view_admin(request, property) -> bool:
+    membership = get_membership(request, property)
+    if _dev_bypass(request, membership):
+        return True
+    if not membership:
+        return False
+    if can_admin(request, property):
+        return True
+    return _membership_can_view_admin(membership)

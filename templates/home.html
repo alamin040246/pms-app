@@ -1,5 +1,147 @@
 {% extends "layouts/app_shell.html" %}
+{% load static analytics_ui inventory_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'accounts/css/dashboard.css' %}?v=20261206a">
+{% endblock %}
 
 {% block content %}
-<p class="content-placeholder">Main content goes here.</p>
+  <div class="dash-page dash">
+    <div class="dash-head greet">
+      <div>
+        <h2>Good {{ greet_part }}, {{ greet_first }}.</h2>
+        <p>{{ today_summary }}</p>
+      </div>
+      {% if financial_note %}
+        <span class="small muted">{{ financial_note }}</span>
+      {% endif %}
+    </div>
+
+    {% if show_financial and health %}
+      <section aria-label="Health signals">
+        <div class="row5">
+          <div class="tile">
+            <span class="lbl">Occupancy</span>
+            <span class="v">{{ health.occ|pct }}</span>
+            {% analytics_var health.occ health.lw_occ health.vs_label_week %}
+          </div>
+          <div class="tile">
+            <span class="lbl">ADR</span>
+            <span class="v">{{ health.adr|money_bdt }}</span>
+            {% analytics_var health.adr health.lw_adr health.vs_label_week %}
+          </div>
+          <div class="tile">
+            <span class="lbl">Available tonight</span>
+            <span class="v">{{ health.available }}</span>
+            <span class="var">rooms of {{ health.sellable }} sellable</span>
+          </div>
+          <div class="tile">
+            <span class="lbl">Revenue today</span>
+            <span class="v">{{ health.rev|money_bdt }}</span>
+            {% analytics_var health.rev health.lw_rev health.vs_label_week %}
+            <span class="var">room revenue, tonight</span>
+          </div>
+          {% if profit_tile %}
+            <a
+              href="{{ profit_tile.url }}"
+              class="tile act{% if profit_tile.hot %} hot{% endif %}"
+            >
+              <span class="lbl">Profit this month</span>
+              <span class="v">{{ profit_tile.profit|money_bdt }}</span>
+              <span class="var">
+                {{ profit_tile.margin|pct:1 }} margin
+                {% if profit_tile.var_label %} · {{ profit_tile.var_label }}{% endif %}
+              </span>
+              <span class="go">Open P&amp;L →</span>
+            </a>
+          {% endif %}
+        </div>
+      </section>
+    {% endif %}
+
+    <section aria-label="Action triggers">
+      <div class="row5">
+        {% for tile in ops_tiles %}
+          <a
+            href="{{ tile.url }}"
+            class="tile act{% if tile.hot %} hot{% endif %}"
+          >
+            <span class="lbl">{{ tile.label }}</span>
+            <span class="v">{{ tile.value }}</span>
+            <span class="sub">{{ tile.sub }}</span>
+            <span class="go">{{ tile.go_label }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if show_financial and cash_tiles %}
+      <section aria-label="Stores and money out">
+        <div class="row4">
+          {% for tile in cash_tiles %}
+            <a
+              href="{{ tile.url }}"
+              class="tile act{% if tile.hot %} hot{% endif %}"
+            >
+              <span class="lbl">{{ tile.label }}</span>
+              <span class="v">{{ tile.value }}</span>
+              <span class="sub">{{ tile.sub }}</span>
+              <span class="go">{{ tile.go_label }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="card room-board" aria-label="Rooms tonight">
+      <div class="card-h">
+        <h3>Rooms tonight</h3>
+        <span class="small muted">
+          {{ rooms_board.booked }} of {{ rooms_board.total }} rooms booked
+          · {{ rooms_board.free }} free
+          {% if rooms_board.ooo %}· {{ rooms_board.ooo }} out of order{% endif %}
+          · hall {% if rooms_board.hall_booked_today %}booked today{% else %}free today{% endif %}
+        </span>
+        <span class="sp"></span>
+        <span class="rb-legend small">
+          <span><i class="rbs booked" aria-hidden="true"></i>Guest in</span>
+          <span><i class="rbs arr" aria-hidden="true"></i>Arriving</span>
+          <span><i class="rbs" aria-hidden="true"></i>Free</span>
+          <span><i class="rbs ooo-rb" aria-hidden="true"></i>Out of order</span>
+          <span><i class="rbs" aria-hidden="true" style="box-shadow: inset 0 0 0 2px var(--attention)"></i>To clean</span>
+        </span>
+      </div>
+      {% for group in rooms_board.groups %}
+        <div class="rb-row">
+          <span class="lbl">{{ group.room_type.name }}</span>
+          <div class="rb-cells">
+            {% for cell in group.cells %}
+              {% if cell.kind == "ooo" %}
+                <div class="rb ooo-rb" title="Room {{ cell.room.number }} · out of order">
+                  <b>{{ cell.room.number }}</b>
+                  <span>{{ cell.label }}</span>
+                </div>
+              {% elif cell.url %}
+                <a
+                  href="{{ cell.url }}"
+                  class="rb{% if cell.kind == 'booked' %} booked{% elif cell.kind == 'arriving' %} booked arr{% endif %}{% if cell.dirty %} hk-dirty{% endif %}"
+                  title="Room {{ cell.room.number }}{% if cell.guest %} · {{ cell.guest }}{% endif %}"
+                >
+                  <b>{{ cell.room.number }}</b>
+                  <span>{{ cell.label }}</span>
+                </a>
+              {% else %}
+                <div class="rb{% if cell.dirty %} hk-dirty{% endif %}">
+                  <b>{{ cell.room.number }}</b>
+                  <span>{{ cell.label }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      {% empty %}
+        <p class="muted small">No sellable rooms set up yet. Add rooms under Rooms.</p>
+      {% endfor %}
+    </section>
+  </div>
 {% endblock %}

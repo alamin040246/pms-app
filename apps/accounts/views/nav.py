@@ -1,5 +1,8 @@
+from collections.abc import Callable
+
 from django.urls import reverse
 
+from apps.accounts.services import permissions as perms
 from apps.inventory.models import Room, RoomType
 
 
@@ -47,15 +50,77 @@ NAV_ENTRIES = [
     {"id": "stock-amenities", "label": "Room amenities", "icon": "bed", "url_name": "stock:amenities"},
     {"id": "stock-history", "label": "Stock history", "icon": "doc", "url_name": "stock:history"},
     {"section": "System"},
-    {"id": "admin", "label": "Administration", "icon": "gear"},
+    {
+        "id": "admin",
+        "label": "Administration",
+        "icon": "gear",
+        "url_name": "accounts:administration",
+    },
 ]
 
+# Sidebar uses membership flags (not builtin-role fallbacks) so unchecked caps stay hidden.
+NAV_ACCESS: dict[str, Callable] = {
+    "dashboard": perms.nav_can_dashboard,
+    "reservations": lambda r, p: perms.membership_has_flag(r, p, "can_book"),
+    "stay": lambda r, p: perms.membership_has_flag(r, p, "can_book"),
+    "guests": lambda r, p: perms.membership_has_flag(r, p, "can_guest_edit"),
+    "board": lambda r, p: perms.membership_has_flag(r, p, "can_room_board"),
+    "rooms": lambda r, p: perms.membership_has_flag(r, p, "can_book"),
+    "maintenance": perms.nav_can_maintenance,
+    "analytics": perms.can_view_analytics_nav,
+    "reports": perms.can_view_reports_nav,
+    "dayclose": lambda r, p: perms.membership_has_flag(r, p, "can_book"),
+    "cash": lambda r, p: perms.membership_has_flag(r, p, "can_book"),
+    "expenses": lambda r, p: perms.membership_has_flag(r, p, "can_spend"),
+    "pnl": perms.can_view_pnl_nav,
+    "stock-items": lambda r, p: perms.membership_has_flag(r, p, "can_inv_edit"),
+    "stock-purchases": lambda r, p: perms.membership_has_flag(r, p, "can_inv_edit"),
+    "stock-suppliers": lambda r, p: perms.membership_has_flag(r, p, "can_inv_edit"),
+    "stock-amenities": lambda r, p: perms.membership_has_flag(r, p, "can_inv_edit"),
+    "stock-history": lambda r, p: perms.membership_has_flag(r, p, "can_inv_edit"),
+    "admin": perms.can_view_admin,
+}
 
-def build_nav(active_id):
-    items = []
+
+def _can_see_nav_item(request, property, entry: dict) -> bool:
+    if not request.user.is_authenticated:
+        return False
+    if not perms.require_membership(request, property):
+        return False
+    nav_id = entry.get("id")
+    if not nav_id:
+        return True
+    check = NAV_ACCESS.get(nav_id)
+    if check is None:
+        return True
+    return check(request, property)
+
+
+def _prune_empty_sections(entries: list[dict]) -> list[dict]:
+    out: list[dict] = []
+    i = 0
+    while i < len(entries):
+        entry = entries[i]
+        if "section" not in entry:
+            out.append(entry)
+            i += 1
+            continue
+        j = i + 1
+        while j < len(entries) and "section" not in entries[j]:
+            j += 1
+        if j > i + 1:
+            out.append(entry)
+        i += 1
+    return out
+
+
+def build_nav(request, property, active_id):
+    visible: list[dict] = []
     for entry in NAV_ENTRIES:
         if "section" in entry:
-            items.append({"section": entry["section"]})
+            visible.append({"section": entry["section"]})
+            continue
+        if not _can_see_nav_item(request, property, entry):
             continue
         item = {
             "label": entry["label"],
@@ -65,7 +130,14 @@ def build_nav(active_id):
         url_name = entry.get("url_name")
         if url_name:
             item["url"] = reverse(url_name)
-        items.append(item)
+        visible.append(item)
+
+    items: list[dict] = []
+    for entry in _prune_empty_sections(visible):
+        if "section" in entry:
+            items.append({"section": entry["section"]})
+            continue
+        items.append(entry)
     return items
 
 
@@ -124,7 +196,7 @@ def shell_context(
     ctx = {
         "page_title": page_title,
         "page_subtitle": page_subtitle,
-        "nav_items": build_nav(active_id),
+        "nav_items": build_nav(request, property, active_id),
         "property_name": property.name,
         "property_tagline": "Bedlu · Property management",
         "nav_foot": footer_stats(property),

@@ -1,0 +1,65 @@
+<form id="admin-settings-form" method="post" action="{% url 'accounts:administration_save_settings' %}" class="settings admin-settings">
+  {% csrf_token %}
+  <section class="card">
+    <h3>Property</h3>
+    <div class="form-stack">
+      <div class="field">
+        <label for="sName">Property name</label>
+        <input id="sName" name="name" class="inp" value="{{ property_obj.name }}">
+      </div>
+      <div class="field">
+        <label for="sAddr">Address</label>
+        <textarea id="sAddr" name="address" class="inp" rows="2">{{ property_obj.address }}</textarea>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Currency</label>
+          <div class="inp ro">{{ settings.currency_code }}</div>
+        </div>
+        <div class="field">
+          <label>Timezone</label>
+          <div class="inp ro">{{ settings.timezone }}</div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="sVat">VAT rate (%)</label>
+          <input id="sVat" name="vat_rate" class="inp num-inp" type="number" step="0.01" value="{{ settings.vat_rate }}">
+        </div>
+        <div class="field">
+          <label for="sClose">Day-close time</label>
+          <input id="sClose" name="day_close_time" class="inp" type="time" value="{{ settings.day_close_time|time:'H:i' }}">
+        </div>
+      </div>
+      <label class="check">
+        <input type="checkbox" name="housekeeping_inspection_enabled" {% if settings.housekeeping_inspection_enabled %}checked{% endif %}>
+        Require inspection step before marking rooms ready (housekeeping)
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>Daily flash report</h3>
+    <div class="form-stack">
+      <div class="field">
+        <label for="sRcpt">Recipients (comma-separated)</label>
+        <input id="sRcpt" name="flash_recipients" class="inp" value="{{ settings.flash_recipients }}">
+      </div>
+      <div class="field">
+        <label for="sTime">Send time</label>
+        <input id="sTime" name="flash_time" class="inp" type="time" value="{{ settings.flash_time|time:'H:i' }}">
+      </div>
+      <div class="field">
+        <label for="sFl">Daily flash language</label>
+        <select id="sFl" name="flash_language" class="inp">
+          <option value="bn" {% if settings.flash_language == 'bn' %}selected{% endif %}>বাংলা</option>
+          <option value="en" {% if settings.flash_language == 'en' %}selected{% endif %}>English</option>
+        </select>
+      </div>
+      <label class="check">
+        <input type="checkbox" name="flash_include_exceptions" id="sEx" {% if settings.flash_include_exceptions %}checked{% endif %}>
+        Include “Needs your attention” (overdue bills, unpaid check-outs, discounts, cancellations, rooms out of order, urgent repairs)
+      </label>
+    </div>
+  </section>
+</form>

@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'accounts/css/shell.css' %}">
   <link rel="stylesheet" href="{% static 'accounts/css/forms.css' %}">
-  <link rel="stylesheet" href="{% static 'accounts/css/motion.css' %}">
-  <script src="{% static 'accounts/js/motion.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'accounts/css/motion.css' %}?v=20261206b">
+  <script src="{% static 'accounts/js/motion.js' %}?v=20261206a" defer></script>
   <script src="{% static 'accounts/js/num-inputs.js' %}" defer></script>
   <script src="{% static 'accounts/js/toast.js' %}" defer></script>
   {% block extra_head %}{% endblock %}
@@ -34,6 +34,9 @@
         <div data-flash data-tags="{{ message.tags }}">{{ message }}</div>
       {% endfor %}
     </div>
+  {% endif %}
+  {% if user.is_authenticated %}
+    <form id="app-logout-form" method="post" action="{% url 'accounts:logout' %}" hidden>{% csrf_token %}</form>
   {% endif %}
 </body>
 </html>

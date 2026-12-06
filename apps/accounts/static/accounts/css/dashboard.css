@@ -1,0 +1,320 @@
+.dash-page {
+  --success-fill: #d4f5e4;
+  --success-strong: #1a7a47;
+  --destructive-fill: #fde8e8;
+  --destructive-foreground: #8b1515;
+  --warning: #8a6d00;
+  max-width: 1200px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 8px;
+}
+
+.dash-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.dash-head.greet h2 {
+  margin: 0;
+  font-size: var(--text-4xl);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--ink-display);
+}
+
+.dash-head.greet p {
+  margin: 8px 0 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-lg);
+}
+
+.dash-page .row4,
+.dash-page .row5 {
+  display: grid;
+  gap: 16px;
+}
+
+.dash-page .row4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dash-page .row5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.dash-page .tile {
+  background: var(--muted);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  position: relative;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.dash-page a.tile.act:hover {
+  background: var(--muted);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--input);
+}
+
+.dash-page .tile .lbl {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.dash-page .tile .v {
+  font-size: clamp(22px, 2vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--ink-display);
+  margin-top: 4px;
+}
+
+.dash-page .tile .sub {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  line-height: 1.35;
+}
+
+.dash-page .tile .var {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.dash-page .tile .go {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dash-page .tile.act.hot {
+  box-shadow: inset 0 0 0 1.5px var(--attention);
+}
+
+.dash-page .tile.act.hot .sub,
+.dash-page .tile.act.hot .go {
+  color: var(--warning);
+}
+
+.dash-page .card.room-board {
+  margin-bottom: 0;
+}
+
+.dash-page .card.room-board .card-h {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.dash-page .card.room-board .card-h h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.dash-page .card.room-board .sp {
+  flex: 1;
+  min-width: 8px;
+}
+
+.dash-page .rb-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.dash-page .rb-row:first-of-type {
+  border-top: 0;
+}
+
+.dash-page .rb-row .lbl {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  padding-top: 6px;
+}
+
+.dash-page .rb-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dash-page .rb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  border: 1px solid transparent;
+  padding: 0 6px;
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dash-page button.rb:hover,
+.dash-page a.rb:hover {
+  border-color: var(--ink);
+  background: var(--card);
+}
+
+.dash-page .rb b {
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+
+.dash-page .rb span {
+  font-size: var(--text-2xs);
+  color: var(--muted-foreground);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-page .rb.booked {
+  background: var(--success-fill);
+  border-color: var(--success-fill);
+}
+
+.dash-page .rb.booked b,
+.dash-page .rb.booked span {
+  color: var(--on-success, var(--success-strong));
+}
+
+.dash-page .rb.booked.arr {
+  background: var(--card);
+  border-color: var(--success-strong);
+}
+
+.dash-page .rb.booked.arr b,
+.dash-page .rb.booked.arr span {
+  color: var(--success-strong);
+}
+
+.dash-page .rb.ooo-rb {
+  background: var(--destructive-fill);
+  border-color: var(--destructive-fill);
+}
+
+.dash-page .rb.ooo-rb b,
+.dash-page .rb.ooo-rb span {
+  color: var(--destructive-foreground);
+}
+
+.dash-page .rb.hk-dirty {
+  box-shadow: inset 0 0 0 2px var(--attention);
+}
+
+.dash-page .rb-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.dash-page .rb-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dash-page .rbs {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+  border: 1px solid var(--input);
+}
+
+.dash-page .rbs.booked {
+  background: var(--success-fill);
+  border-color: var(--success-fill);
+}
+
+.dash-page .rbs.arr {
+  background: var(--card);
+  border: 1.5px solid var(--success-strong);
+}
+
+.dash-page .rbs.ooo-rb {
+  background: var(--destructive-fill);
+  border-color: var(--destructive-fill);
+}
+
+@media (max-width: 1100px) {
+  .dash-page .row5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .dash-page .row4,
+  .dash-page .row5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dash-page .row5 > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .dash-head.greet h2 {
+    font-size: var(--text-2xl);
+  }
+
+  .dash-head.greet p {
+    font-size: var(--text-base);
+  }
+
+  .dash-page .rb-row {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-page .rb-cells {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dash-page .rb {
+    width: auto;
+  }
+
+  .dash-page .tile.act .go {
+    display: none;
+  }
+}

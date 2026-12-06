@@ -147,6 +147,18 @@ class PnlViewTests(TestCase):
         self.assertEqual(resp.status_code, 200)
 
     def test_nav_links_to_pnl(self):
-        nav = build_nav("pnl")
+        from django.test import RequestFactory
+
+        from apps.accounts.services.membership import admin_membership_defaults
+
+        rf = RequestFactory()
+        request = rf.get("/")
+        request.user = self.user
+        PropertyMembership.objects.create(
+            property=self.prop,
+            user=self.user,
+            **admin_membership_defaults(),
+        )
+        nav = build_nav(request, self.prop, "pnl")
         pnl_item = next(i for i in nav if i.get("label") == "Profit & loss")
         self.assertEqual(pnl_item["url"], reverse("finance:pnl"))

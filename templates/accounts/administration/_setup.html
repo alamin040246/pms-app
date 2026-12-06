@@ -1,0 +1,24 @@
+<p class="small muted mb">What a new hotel fills in before its first booking. The hotel's Admin, usually the owner after accepting Bedlu's invite, works through it.</p>
+<div class="card">
+  <div class="card-h">
+    <h3>
+      {% if setup.done == setup.total %}
+        Setup complete
+      {% else %}
+        {{ setup.done }} of {{ setup.total }} done
+      {% endif %}
+    </h3>
+  </div>
+  <ol class="setup admin-setup">
+    {% for step in setup.steps %}
+      <li class="{% if step.ok %}ok{% endif %}">
+        <span class="setup-n">{% if step.ok %}{% bedlu_icon "check" %}{% else %}{{ forloop.counter }}{% endif %}</span>
+        <div>
+          <b>{{ step.title }}</b>
+          <div class="small muted">{{ step.detail }}</div>
+        </div>
+        <a href="{{ step.url }}" class="btn sm {% if step.ok %}ghost{% endif %}">{{ step.button }}</a>
+      </li>
+    {% endfor %}
+  </ol>
+</div>

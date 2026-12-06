@@ -1,0 +1,31 @@
+<p class="small muted mb">Roles are permission bundles pointed at modules. Rate override, discount, refund and purchase approval are gated separately and always need a reason.</p>
+<div class="tbl-wrap admin-matrix-wrap">
+  <table class="tbl matrix admin-matrix">
+    <thead>
+      <tr>
+        <th>Role</th>
+        {% for code, label in admin_mods %}
+          <th><span class="muted mono small">{{ code }}</span><br>{{ label }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for label, role_key, cells in builtin_matrix %}
+        <tr>
+          <td class="strong nowrap">{{ label }}</td>
+          {% for cell in cells %}
+            <td class="{% if cell == '—' %}muted{% endif %}">{{ cell }}</td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      {% for item in custom_roles %}
+        <tr>
+          <td class="strong nowrap">{{ item.role.name }} <span class="chip sm out">Custom</span></td>
+          {% for cell in item.row %}
+            <td class="{% if cell == '—' %}muted{% endif %}">{{ cell }}</td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
