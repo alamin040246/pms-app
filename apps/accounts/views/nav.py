@@ -39,7 +39,7 @@ NAV_ENTRIES = [
         "icon": "cash",
         "url_name": "finance:expenses",
     },
-    {"id": "pnl", "label": "Profit & loss", "icon": "pnl"},
+    {"id": "pnl", "label": "Profit & loss", "icon": "pnl", "url_name": "finance:pnl"},
     {"section": "Stores"},
     {"id": "stock-items", "label": "Items", "icon": "box", "url_name": "stock:items"},
     {"id": "stock-purchases", "label": "Purchases", "icon": "cash", "url_name": "stock:purchases"},

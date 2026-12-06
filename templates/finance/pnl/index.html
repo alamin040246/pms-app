@@ -1,0 +1,144 @@
+{% extends "layouts/app_shell.html" %}
+{% load static inventory_ui bedlu_ui pnl_ui analytics_ui %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'inventory/css/rooms.css' %}">
+  <link rel="stylesheet" href="{% static 'finance/css/pnl.css' %}?v=20261206b">
+  <script src="{% static 'finance/js/pnl.js' %}?v=20261206a" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="pnl-page">
+    <div class="toolbar pnl-toolbar">
+      <div class="seg" role="radiogroup" aria-label="Period">
+        {% for tab in period_tabs %}
+          <a
+            href="{{ tab.url }}"
+            class="{% if period.period_key == tab.key %}on{% endif %}"
+            {% if period.period_key == tab.key %}aria-current="true"{% endif %}
+          >{{ tab.label }}</a>
+        {% endfor %}
+      </div>
+      {% if period.period_key == "custom" %}
+        <form class="custom-range" method="get" action="{% url 'finance:pnl' %}">
+          <label class="visually-hidden" for="pnlFrom">From</label>
+          <input id="pnlFrom" type="date" name="from" class="inp sm" value="{{ custom_from }}">
+          <span class="muted">to</span>
+          <label class="visually-hidden" for="pnlTo">To</label>
+          <input id="pnlTo" type="date" name="to" class="inp sm" value="{{ custom_to }}">
+          <input type="hidden" name="period" value="custom">
+          <button type="submit" class="btn sm">Apply</button>
+        </form>
+      {% endif %}
+      <span class="sp"></span>
+      <button type="button" class="btn sm ghost" data-pnl-copy data-label="Copied">{% bedlu_icon "copy" %}Copy CSV</button>
+    </div>
+
+    <p class="pnl-range-label muted">{{ range_label }}</p>
+
+    <div class="pnl-kpis">
+      <div class="pnl-tile pnl-tile--rev">
+        <span class="lbl">{% bedlu_icon "chart" %} Net revenue</span>
+        <span class="v">{{ current.net|money_bdt }}</span>
+        <span class="sub">After VAT, discounts and corrections</span>
+        <span class="tile-cmp">{% pnl_tile_cmp current.net previous.net 1 %} <span class="muted">vs {{ vs_label }}</span></span>
+      </div>
+      <div class="pnl-tile pnl-tile--cost">
+        <span class="lbl">{% bedlu_icon "cash" %} Total costs</span>
+        <span class="v">{{ current.cost|money_bdt }}</span>
+        <span class="sub">{{ current.exp_cost|money_bdt }} expenses · {{ current.stock_cost|money_bdt }} stock used</span>
+        <span class="tile-cmp">{% pnl_tile_cmp current.cost previous.cost -1 %} <span class="muted">vs {{ vs_label }}</span></span>
+      </div>
+      <div class="pnl-tile pnl-tile--result{% if current.profit < 0 %} pnl-tile--loss{% elif current.profit > 0 %} pnl-tile--win{% endif %}">
+        <span class="lbl">{% bedlu_icon "pnl" %} {% if current.profit >= 0 %}Profit{% else %}Loss{% endif %}</span>
+        <span class="v{% if current.profit < 0 %} attn{% endif %}">{{ current.profit|money_bdt }}</span>
+        <span class="sub">{{ current.margin|pct:1 }} margin on net revenue</span>
+        <span class="tile-cmp">{% pnl_tile_cmp current.profit previous.profit 1 %} <span class="muted">vs {{ vs_label }}</span></span>
+      </div>
+    </div>
+
+    {% if why %}
+      <p class="pnl-insight{% if current.profit < 0 %} pnl-insight--loss{% endif %}" role="note">{{ why }}</p>
+    {% endif %}
+
+    <section class="card pnl-statement">
+      <div class="card-h">
+        <h3>Statement</h3>
+        <span class="small muted">Income · costs · result · tap a line to see detail</span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl pnl">
+          <colgroup>
+            <col>
+            <col class="c-amt">
+            <col class="c-amt">
+            <col class="c-chg">
+            <col class="c-pct">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Line</th>
+              <th class="num">This period</th>
+              <th class="num">{{ vs_col }}</th>
+              <th class="num">Change</th>
+              <th class="num">%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              {% if row.sect %}
+                <tr class="pnl-s"><th colspan="5" scope="rowgroup">{{ row.sect }}</th></tr>
+              {% else %}
+                {% if row.tot and row.big %}
+                  {% with data_row="tot big" %}
+                    {% include "finance/pnl/_row.html" %}
+                  {% endwith %}
+                {% elif row.tot %}
+                  {% with data_row="tot" %}
+                    {% include "finance/pnl/_row.html" %}
+                  {% endwith %}
+                {% elif row.subtot %}
+                  {% with data_row="subtot" %}
+                    {% include "finance/pnl/_row.html" %}
+                  {% endwith %}
+                {% elif row.sub %}
+                  {% with data_row="sub" %}
+                    {% include "finance/pnl/_row.html" %}
+                  {% endwith %}
+                {% else %}
+                  {% with data_row="line" %}
+                    {% include "finance/pnl/_row.html" %}
+                  {% endwith %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card pnl-cash">
+      <div class="card-h">
+        <h3>Cash notes</h3>
+        <span class="small muted">Not part of profit · as of {% if period.end > today %}{{ today|date:"j M Y" }}{% else %}{{ period.end|date:"j M Y" }}{% endif %}</span>
+      </div>
+      <dl class="kv pnl-notes">
+        <div class="pnl-note-item">
+          <dt>Still owed to suppliers and for bills</dt>
+          <dd>{{ notes.owe|money_bdt }}</dd>
+        </div>
+        <div class="pnl-note-item">
+          <dt>Not yet collected from guests</dt>
+          <dd>{{ notes.guests|money_bdt }}</dd>
+        </div>
+        <div class="pnl-note-item">
+          <dt>Stock bought in this period</dt>
+          <dd>
+            {{ notes.stock_purchased|money_bdt }}
+            <span class="hint">Counted as a cost only when used</span>
+          </dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% load pnl_ui inventory_ui %}
+<tr
+  {% if row.can_open %}
+    class="click"
+    tabindex="0"
+    data-pnl-toggle
+    data-href="{{ row.toggle_url }}"
+    aria-expanded="{% if row.key in open_set %}true{% else %}false{% endif %}"
+    title="{% if row.key in open_set %}Hide{% else %}Show{% endif %} what makes up this line"
+  {% endif %}
+  data-row="{{ data_row }}"
+>
+  <td class="pnl-l">
+    {% if row.can_open %}
+      <svg class="ic pnl-go" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    {% endif %}
+    {{ row.label }}
+  </td>
+  <td class="num nowrap{% if row.key == 'profit' and row.cur < 0 %} attn{% endif %}">
+    {% if row.pct %}{{ row.cur|pnl_fmt:"margin" }}{% else %}{{ row.cur|money_bdt }}{% endif %}
+  </td>
+  <td class="num nowrap muted">
+    {% if row.prev %}{% if row.pct %}{{ row.prev|pnl_fmt:"margin" }}{% else %}{{ row.prev|money_bdt }}{% endif %}{% else %}—{% endif %}
+  </td>
+  <td class="num nowrap">{% if row.pct %}<span class="muted">—</span>{% else %}{% pnl_change_amt row.cur row.prev row.dir %}{% endif %}</td>
+  <td class="num nowrap">{% pnl_change_pct row.cur row.prev row.dir row.pct %}</td>
+</tr>
+{% if row.can_open and row.key in open_set %}
+  <tr class="pnl-d">
+    <td colspan="5">
+      <div class="pnl-dl">
+        {% if row.detail_items %}
+          {% for item in row.detail_items|slice:":8" %}
+            {% if item.url %}
+              <a class="pnl-di" href="{{ item.url }}">
+                <span class="pnl-dt">
+                  <span>{{ item.label }}</span>
+                  <span class="small {% if item.warn %}attn{% else %}muted{% endif %}">{{ item.meta }}</span>
+                </span>
+                <span class="num nowrap">{{ item.value|money_bdt }}</span>
+              </a>
+            {% else %}
+              <div class="pnl-di">
+                <span class="pnl-dt">
+                  <span>{{ item.label }}</span>
+                  <span class="small {% if item.warn %}attn{% else %}muted{% endif %}">{{ item.meta }}</span>
+                </span>
+                <span class="num nowrap">{{ item.value|money_bdt }}</span>
+              </div>
+            {% endif %}
+          {% endfor %}
+          {% if row.detail_items|length > 8 %}
+            <div class="pnl-di small muted">and {{ row.detail_items|length|add:"-8" }} more</div>
+          {% endif %}
+        {% else %}
+          <div class="pnl-di small muted">Nothing in this period.</div>
+        {% endif %}
+        {% if row.src == "exp" and row.detail_items %}
+          <a class="pnl-all" href="{% url 'finance:expenses' %}?tab=list&amp;pay=all&amp;category={{ row.key }}&amp;period=all">See all {{ row.detail_items|length }} bill{{ row.detail_items|length|pluralize }} in Expenses →</a>
+        {% elif row.src == "stock" %}
+          <a class="pnl-all" href="{% url 'stock:history' %}?days=all&amp;movement_type={{ row.key }}">See every movement in Stock → History →</a>
+        {% endif %}
+      </div>
+    </td>
+  </tr>
+{% endif %}

@@ -1,5 +1,19 @@
 # Finance (`apps.finance`)
 
+## Profit & loss (M13)
+
+Route: `/pnl/`
+
+Accrual statement: folio income by charge date, expenses by bill date, stock cost when used (not when purchased). Compared with the prior period (`resolve_period`). Permissions: **`can_report`** (same as Analytics).
+
+| Piece | Location |
+|-------|----------|
+| Service | [`services/pnl.py`](services/pnl.py) |
+| Views / URLs | [`pnl_views.py`](pnl_views.py), [`pnl_urls.py`](pnl_urls.py) |
+| UI | [`templates/finance/pnl/`](../../templates/finance/pnl/) |
+
+---
+
 ## Expenses (M12)
 
 Route: `/expenses/`
